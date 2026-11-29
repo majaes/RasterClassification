@@ -33,9 +33,9 @@ def function_initiator(
         classification_confidence=False, signature_raster=False,
         super_resolution=False
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
-    from remotior_sensus.util import files_directories, raster_vector
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
+    from rc_remotior_sensus.util import files_directories, raster_vector
     # get process parameters
     process_id = str(process_parameters[0])
     cfg.temp = process_parameters[1]
@@ -770,8 +770,8 @@ def get_raster_band_array(
         gdal, band, calculation_datatype, _a, _a_mask, sec,
         input_nodata_as_value, value_as_nodata
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.util import raster_vector
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.util import raster_vector
     nd_val = None
     data_types = {
         cfg.float64_dt: np.float64, cfg.float32_dt: np.float32,
@@ -845,7 +845,7 @@ def get_raster_band_array(
 def _calculate_block_size(
         x_block, y_block, available_ram, memory_unit, dummy_bands
 ):
-    from remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core import configurations as cfg
     single_block_size = x_block * y_block * memory_unit * (1 + dummy_bands)
     ram_blocks = int(single_block_size / available_ram)
     if ram_blocks == 0:
@@ -867,8 +867,8 @@ def table_join(
         table_1_parameters, table_2_parameters, nodata_value, join_type,
         features, output_names, process_parameters
 ):
-    from remotior_sensus.core import configurations as cfg, table_manager as tm
-    from remotior_sensus.core.log import Log
+    from rc_remotior_sensus.core import configurations as cfg, table_manager as tm
+    from rc_remotior_sensus.core.log import Log
     # get parameters
     (table1, field1_name, table1_names, table1_dtypes, table1_features,
      table1_features_index) = table_1_parameters
@@ -1014,8 +1014,8 @@ def gdal_translate(
         input_file=None, output=None, option_string=None,
         process_parameters=None
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
     (process_id, cfg.temp, memory, gdal_path, progress_queue, log_level,
      disable_warnings) = process_parameters[:7]
     cfg.logger = Log(directory=cfg.temp.dir, multiprocess='0', level=log_level)
@@ -1070,9 +1070,9 @@ def gdal_vector_translate(
         input_file=None, output=None, attribute_field=None, output_drive=None,
         process_parameters=None, explode_collections=None
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
-    from remotior_sensus.util import files_directories
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
+    from rc_remotior_sensus.util import files_directories
     (process_id, cfg.temp, memory, gdal_path, progress_queue,
      log_level) = process_parameters[:6]
     cfg.logger = Log(directory=cfg.temp.dir, multiprocess='0', level=log_level)
@@ -1143,11 +1143,11 @@ def gdal_vector_translate_rank(
         configuration_module=None
 ):
     if configuration_module is None:
-        from remotior_sensus.core import configurations as cfg
-        from remotior_sensus.core.log import Log
+        from rc_remotior_sensus.core import configurations as cfg
+        from rc_remotior_sensus.core.log import Log
     else:
         cfg = configuration_module
-    from remotior_sensus.util import files_directories
+    from rc_remotior_sensus.util import files_directories
     (process_id, cfg.temp, memory, gdal_path, progress_queue,
      log_level) = process_parameters[:6]
     log = cfg.logger.log
@@ -1222,8 +1222,8 @@ def gdal_warp(
         input_file=None, output=None, option_string=None,
         process_parameters=None
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
     (process_id, cfg.temp, gdal_path, progress_queue, memory,
      log_level) = process_parameters[:6]
     cfg.logger = Log(directory=cfg.temp.dir, multiprocess='0', level=log_level)
@@ -1280,9 +1280,9 @@ def gdal_warp(
 def vector_to_raster(
         process_parameters=None, input_parameters=None, output_parameters=None
 ):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
-    from remotior_sensus.util import raster_vector, files_directories
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
+    from rc_remotior_sensus.util import raster_vector, files_directories
     # process parameters
     (process_id, cfg.temp, gdal_path, progress_queue, memory,
      log_level) = process_parameters[:6]
@@ -1465,9 +1465,9 @@ def vector_to_raster(
 
 # download file processor
 def download_file_processor(input_parameters, process_parameters=None):
-    from remotior_sensus.core import configurations as cfg
-    from remotior_sensus.core.log import Log
-    from remotior_sensus.util import download_tools
+    from rc_remotior_sensus.core import configurations as cfg
+    from rc_remotior_sensus.core.log import Log
+    from rc_remotior_sensus.util import download_tools
     (process_id, cfg.temp, progress_queue, refresh_time,
      log_level) = process_parameters[:5]
     cfg.logger = Log(directory=cfg.temp.dir, multiprocess='0', level=log_level)
@@ -1553,7 +1553,7 @@ def download_file_processor(input_parameters, process_parameters=None):
 # download file processor
 def download_file_processor_rank(input_parameters, process_parameters=None,
                                  configuration_module=None):
-    from remotior_sensus.util import download_tools
+    from rc_remotior_sensus.util import download_tools
     cfg = configuration_module
     (process_id, cfg.temp, progress_queue, refresh_time,
      log_level) = process_parameters[:5]

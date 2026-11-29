@@ -20,7 +20,7 @@ Tools to manage dates and times
 """
 
 from datetime import datetime
-from remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core import configurations as cfg
 
 
 # get date string from name

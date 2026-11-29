@@ -14,7 +14,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 PARENT = os.path.dirname(PLUGIN)
-for folder in (PARENT, PLUGIN):
+for folder in (PARENT, PLUGIN, os.path.join(PLUGIN, 'lib')):
     if folder not in sys.path:
         sys.path.insert(0, folder)
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -93,7 +93,7 @@ class MultibandBandsetTests(unittest.TestCase):
     def test_bands_of_one_file_and_export_values(self):
         from osgeo import gdal
         from qgis.PyQt.QtWidgets import QApplication
-        import remotior_sensus
+        import rc_remotior_sensus as remotior_sensus
         app = QApplication.instance() or QApplication([])
         self.assertIsNotNone(app)
         folder = tempfile.mkdtemp()

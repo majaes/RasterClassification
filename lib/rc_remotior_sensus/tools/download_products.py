@@ -26,9 +26,9 @@ import json
 from xml.dom import minidom
 from xml.etree import cElementTree
 
-from remotior_sensus.core import configurations as cfg, table_manager as tm
-from remotior_sensus.core.output_manager import OutputManager
-from remotior_sensus.util import (
+from rc_remotior_sensus.core import configurations as cfg, table_manager as tm
+from rc_remotior_sensus.core.output_manager import OutputManager
+from rc_remotior_sensus.util import (
     download_tools, raster_vector, files_directories, dates_times,
     read_write_files
 )

@@ -25,7 +25,7 @@ Typical usage example:
     >>> OutputManager()
 """
 
-from remotior_sensus.core.bandset_catalog import BandSetCatalog
+from rc_remotior_sensus.core.bandset_catalog import BandSetCatalog
 
 
 class OutputManager(object):

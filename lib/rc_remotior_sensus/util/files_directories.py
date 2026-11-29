@@ -25,7 +25,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core import configurations as cfg
 
 
 # check if directory exists

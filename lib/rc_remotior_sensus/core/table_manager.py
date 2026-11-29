@@ -54,8 +54,8 @@ import numpy as np
 from numpy import recarray
 from numpy.lib import recfunctions as rfn
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util import files_directories
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util import files_directories
 
 # test issues
 try:

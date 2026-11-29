@@ -52,21 +52,21 @@ except Exception as error:
     str(error)
     mpi_comm = mpi_rank = mpi_size = mpi_lor = None
 
-from remotior_sensus.core import configurations, messages, table_manager
-from remotior_sensus.core.bandset_catalog import BandSet, BandSetCatalog
-from remotior_sensus.core.log import Log
-from remotior_sensus.core.multiprocess_manager import Multiprocess
-from remotior_sensus.core.output_manager import OutputManager
-from remotior_sensus.core.progress import Progress
-from remotior_sensus.core.spectral_signatures import (
+from rc_remotior_sensus.core import configurations, messages, table_manager
+from rc_remotior_sensus.core.bandset_catalog import BandSet, BandSetCatalog
+from rc_remotior_sensus.core.log import Log
+from rc_remotior_sensus.core.multiprocess_manager import Multiprocess
+from rc_remotior_sensus.core.output_manager import OutputManager
+from rc_remotior_sensus.core.progress import Progress
+from rc_remotior_sensus.core.spectral_signatures import (
     SpectralSignaturesCatalog, SpectralSignaturePlotCatalog,
     SpectralSignaturePlot
 )
-from remotior_sensus.core.temporary import Temporary
-from remotior_sensus.tools import (
+from rc_remotior_sensus.core.temporary import Temporary
+from rc_remotior_sensus.tools import (
     band_classification, download_products, preprocess_products
 )
-from remotior_sensus.util import (
+from rc_remotior_sensus.util import (
     dates_times, system_tools, files_directories, download_tools, shared_tools
 )
 

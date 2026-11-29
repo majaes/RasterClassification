@@ -28,7 +28,7 @@ except Exception as error:
     str(error)
     train_test_split = None
 
-from remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core import configurations as cfg
 
 nn_module = None
 try:

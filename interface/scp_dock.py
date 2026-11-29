@@ -44,10 +44,10 @@ from ..core.language import tr
 from ..core import dock_progress
 
 try:
-    from remotior_sensus.core.spectral_signatures import (
+    from rc_remotior_sensus.core.spectral_signatures import (
         SpectralSignaturesCatalog
     )
-    from remotior_sensus.util import raster_vector
+    from rc_remotior_sensus.util import raster_vector
 except Exception as error:
     SpectralSignaturesCatalog = str
     cfg.log_exception(error)

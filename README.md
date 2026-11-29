@@ -71,10 +71,6 @@ example the Random Forest of scikit-learn) need the Python package `scikit-learn
 the plugin warns when it is missing. The *Download products* tab needs an Internet connection (Copernicus or Earthdata
 accounts); everything else works offline.
 
-Raster Classification and the Semi-Automatic Classification Plugin both use the Python module `remotior_sensus`. If you keep
-both plugins enabled, the copy loaded first by QGIS is shared: if a problem appears, keep only one of the two enabled and
-restart QGIS.
-
 ### Development and test environment
 
 | Component | QGIS 3.44 LTR | QGIS 4.0 |
@@ -130,7 +126,7 @@ Created and maintained by [ANABA MANGA](https://anbmng.com) (copyright (C) 2026)
 * Sentinel-2 and Landsat images: use the licence of your data provider (Copernicus, USGS).
 * The *Download products* tab uses the services of Copernicus and NASA Earthdata with your own accounts; no password
   is stored by the plugin.
-* [Remotior Sensus](https://github.com/semiautomaticgit/remotior_sensus) (bundled, unmodified, version 0.8.0) by Luca
+* [Remotior Sensus](https://github.com/semiautomaticgit/remotior_sensus) (bundled in `lib/rc_remotior_sensus`, version 0.8.0, with the changes listed in `lib/rc_remotior_sensus/README_BUNDLED.txt`) by Luca
   Congedo: GPL v3 or later.
 
 ## Credits and licence

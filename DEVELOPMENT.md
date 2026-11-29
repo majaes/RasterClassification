@@ -9,7 +9,7 @@
 | `interface/` | one module per tool of the panel (band set, classification, ROI, download...), plus `composition_presets.py` (predefined compositions and indices) and `satellite_detection.py` |
 | `ui/` | Qt Designer files (`.ui`) and the generated Python; the panel tabs are built in `raster_classification_dialog.py` |
 | `spectral_signature/`, `map_pointers/` | signature plots and map tools |
-| `remotior_sensus/` | bundled processing library (unmodified, version 0.8.0) |
+| `lib/rc_remotior_sensus/` | bundled processing library (Remotior Sensus 0.8.0, renamed so that it cannot clash with another copy; the changes are listed in its `README_BUNDLED.txt`) |
 | `core/language.py`, `core/fr_translations.py`, `core/fr_extra.py` | English and French of the interface |
 | `dev/build_zip.py` | builds the installable zip |
 | `releases/` | the zip to install in QGIS |

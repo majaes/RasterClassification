@@ -28,7 +28,7 @@ import io
 import logging
 from typing import Union, Optional
 
-from remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core import configurations as cfg
 
 
 class Log(object):

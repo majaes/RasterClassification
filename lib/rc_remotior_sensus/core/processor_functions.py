@@ -21,8 +21,8 @@ from contextlib import redirect_stdout
 import numpy as np
 from numpy.lib import stride_tricks
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util import raster_vector
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util import raster_vector
 
 try:
     # noinspection PyPackageRequirements
@@ -74,7 +74,7 @@ except Exception as error:
 
 try:
     import torch
-    from remotior_sensus.util.pytorch_tools import (
+    from rc_remotior_sensus.util.pytorch_tools import (
         train_pytorch_model, pretrained_pytorch_model_swin2,
         segmentation_pytorch_model_swin2, superresolution_pytorch_model_s2
     )

@@ -25,13 +25,13 @@ from typing import Optional
 
 import numpy as np
 
-from remotior_sensus.core import configurations as cfg, table_manager as tm
-from remotior_sensus.core.bandset_catalog import BandSetCatalog
-from remotior_sensus.core.output_manager import OutputManager
-from remotior_sensus.core.processor_functions import (
+from rc_remotior_sensus.core import configurations as cfg, table_manager as tm
+from rc_remotior_sensus.core.bandset_catalog import BandSetCatalog
+from rc_remotior_sensus.core.output_manager import OutputManager
+from rc_remotior_sensus.core.processor_functions import (
     band_calculation, raster_unique_values_with_sum
 )
-from remotior_sensus.util import files_directories
+from rc_remotior_sensus.util import files_directories
 
 
 # create product table and preprocess

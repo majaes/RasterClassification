@@ -19,8 +19,8 @@ import random
 import tempfile
 import inspect
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util import files_directories, dates_times, shared_tools
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util import files_directories, dates_times, shared_tools
 
 
 class Temporary(object):

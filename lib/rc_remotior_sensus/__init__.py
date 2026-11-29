@@ -15,8 +15,8 @@
 # You should have received a copy of the GNU General Public License
 # along with Remotior Sensus. If not, see <https://www.gnu.org/licenses/>.
 
-from remotior_sensus.core.session import Session
-from remotior_sensus.core import configurations
+from rc_remotior_sensus.core.session import Session
+from rc_remotior_sensus.core import configurations
 
 __version__ = '0.8.0'
 

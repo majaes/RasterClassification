@@ -27,8 +27,8 @@ import inspect
 import numpy as np
 from numpy.lib import recfunctions as rfn
 
-from remotior_sensus.core import configurations as cfg, processor
-from remotior_sensus.util import files_directories, raster_vector
+from rc_remotior_sensus.core import configurations as cfg, processor
+from rc_remotior_sensus.util import files_directories, raster_vector
 
 try:
     multiprocessing.freeze_support()

@@ -23,8 +23,8 @@ import os
 
 import numpy as np
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util import files_directories, read_write_files
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util import files_directories, read_write_files
 
 try:
     if cfg.gdal_path is not None:

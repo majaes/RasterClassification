@@ -26,9 +26,9 @@ from os import stat
 from time import sleep
 import json
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util.files_directories import create_parent_directory
-from remotior_sensus.util.read_write_files import write_file
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util.files_directories import create_parent_directory
+from rc_remotior_sensus.util.read_write_files import write_file
 
 
 # get proxy handler

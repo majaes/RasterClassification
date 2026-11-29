@@ -114,11 +114,11 @@ except Exception as error:
 
 # minimum remotior sensus version
 rs_version = '0.8.0'
-# Remotior Sensus is bundled with the plugin (offline use): nothing is
-# downloaded at run time
-bundled_dir = lib_dir = path.dirname(path.abspath(__file__))
-# set when another plugin has already loaded its own copy of the library
-foreign_library = False
+# Remotior Sensus is bundled with the plugin (offline use), in lib/ under the
+# own name rc_remotior_sensus: it cannot clash with another copy of the
+# library (for example the one of the Semi-Automatic Classification Plugin)
+# and only the lib folder is added to the module path, never the whole plugin
+lib_dir = bundled_dir = path.join(path.dirname(path.abspath(__file__)), 'lib')
 
 
 def version_tuple(text):
@@ -127,21 +127,15 @@ def version_tuple(text):
 
 
 try:
-    if path.isfile(path.join(bundled_dir, 'remotior_sensus', '__init__.py')):
-        if bundled_dir in sys.path:
-            sys.path.remove(bundled_dir)
-        sys.path.insert(0, bundled_dir)
-    import remotior_sensus
+    if bundled_dir in sys.path:
+        sys.path.remove(bundled_dir)
+    sys.path.insert(0, bundled_dir)
+    import rc_remotior_sensus as remotior_sensus
     if version_tuple(remotior_sensus.__version__) < version_tuple(rs_version):
         raise RuntimeError(
             'Remotior Sensus %s is older than %s'
             % (remotior_sensus.__version__, rs_version))
     cfg.rs_version = remotior_sensus.__version__
-    # the library may have been imported before by another plugin (for
-    # example the Semi-Automatic Classification Plugin): it is not replaced,
-    # because that would break the other plugin
-    foreign_library = path.normcase(path.dirname(path.dirname(
-        path.abspath(remotior_sensus.__file__)))) != path.normcase(bundled_dir)
     plugin_check = True
 except Exception as error:
     plugin_check = False
@@ -171,15 +165,6 @@ class RasterClassification:
                 'The installed version of Raster Classification '
                 'requires Qt6. Please install a QGIS version with Qt6.',
                 level=Qgis.Critical
-            )
-        if plugin_check and foreign_library:
-            qgis_utils.iface.messageBar().pushMessage(
-                'Raster Classification',
-                'Remotior Sensus was already loaded by another plugin '
-                '(for example the Semi-Automatic Classification Plugin): '
-                'its copy is used. If a problem appears, keep only one of '
-                'the two plugins enabled and restart QGIS.',
-                level=Qgis.Warning, duration=15
             )
         if plugin_check:
             # import modules
@@ -812,12 +797,8 @@ class RasterClassification:
             except Exception as err:
                 cfg.log_exception(err)
             try:
-                rs_dir = ('%s/python/plugins/%s' % (
-                            QFileInfo(
-                                QgsApplication.qgisUserDatabaseFilePath()
-                            ).path(), str(__name__).split('.')[0])
-                          )
-                sys.path.remove(rs_dir)
+                while bundled_dir in sys.path:
+                    sys.path.remove(bundled_dir)
             except Exception as err:
                 cfg.log_exception(err)
             try:

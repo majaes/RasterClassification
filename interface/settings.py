@@ -112,7 +112,8 @@ def test_all_dependencies():
 def test_remotior_sensus():
     test = True
     try:
-        pass
+        import rc_remotior_sensus
+        assert rc_remotior_sensus.Session
     except Exception as err:
         cfg.log_exception(err)
         test = False

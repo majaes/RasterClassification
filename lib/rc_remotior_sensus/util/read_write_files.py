@@ -19,8 +19,8 @@
 Tools to manage text files
 """
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.util.files_directories import (
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.util.files_directories import (
     create_parent_directory as file_create_parent_directory
 )
 

@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from remotior_sensus.core.multiprocess_manager import Multiprocess
+    from rc_remotior_sensus.core.multiprocess_manager import Multiprocess
 
 root_name = 'remotior_sensus'
 version = None

@@ -32,10 +32,10 @@ try:
 except Exception as error:
     str(error)
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.core.bandset_catalog import BandSet, BandSetCatalog
-from remotior_sensus.util import files_directories, raster_vector
-from remotior_sensus.core.processor_functions import region_growing
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core.bandset_catalog import BandSet, BandSetCatalog
+from rc_remotior_sensus.util import files_directories, raster_vector
+from rc_remotior_sensus.core.processor_functions import region_growing
 
 
 # check input path converting to the same crs if necessary

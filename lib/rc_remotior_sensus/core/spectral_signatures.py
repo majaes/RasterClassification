@@ -23,14 +23,14 @@ from xml.etree import cElementTree
 
 import numpy as np
 
-from remotior_sensus.core import (
+from rc_remotior_sensus.core import (
     configurations as cfg, table_manager as tm
 )
-from remotior_sensus.core.bandset_catalog import BandSet
-from remotior_sensus.core.processor_functions import (
+from rc_remotior_sensus.core.bandset_catalog import BandSet
+from rc_remotior_sensus.core.processor_functions import (
     spectral_signature, get_values_for_scatter_plot
 )
-from remotior_sensus.util import (
+from rc_remotior_sensus.util import (
     raster_vector, dates_times, files_directories, read_write_files,
     plot_tools, shared_tools
 )

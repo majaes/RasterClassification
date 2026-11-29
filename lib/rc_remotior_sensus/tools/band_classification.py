@@ -179,11 +179,11 @@ from typing import Union, Optional
 
 import numpy as np
 
-from remotior_sensus.core import configurations as cfg
-from remotior_sensus.core.bandset_catalog import BandSet
-from remotior_sensus.core.bandset_catalog import BandSetCatalog
-from remotior_sensus.core.output_manager import OutputManager
-from remotior_sensus.core.processor_functions import (
+from rc_remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core.bandset_catalog import BandSet
+from rc_remotior_sensus.core.bandset_catalog import BandSetCatalog
+from rc_remotior_sensus.core.output_manager import OutputManager
+from rc_remotior_sensus.core.processor_functions import (
     classification_maximum_likelihood, classification_minimum_distance,
     classification_spectral_angle_mapping, classification_scikit,
     classification_pytorch, classification_pytorch_pretrained,
@@ -191,14 +191,14 @@ from remotior_sensus.core.processor_functions import (
     get_band_arrays, fit_classifier,
     score_classifier_stratified, score_classifier
 )
-from remotior_sensus.core.spectral_signatures import SpectralSignaturesCatalog
-from remotior_sensus.util import (
+from rc_remotior_sensus.core.spectral_signatures import SpectralSignaturesCatalog
+from rc_remotior_sensus.util import (
     files_directories, raster_vector, shared_tools, read_write_files
 )
 
 try:
     import torch
-    from remotior_sensus.util.pytorch_tools import (
+    from rc_remotior_sensus.util.pytorch_tools import (
         train_pytorch_model, pretrained_pytorch_model_swin2,
         segmentation_pytorch_model_swin2
     )

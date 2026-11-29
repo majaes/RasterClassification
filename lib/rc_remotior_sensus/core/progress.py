@@ -28,7 +28,7 @@ try:
 except Exception as error:
     str(error)
 
-from remotior_sensus.core import configurations as cfg
+from rc_remotior_sensus.core import configurations as cfg
 
 
 class Progress(object):
