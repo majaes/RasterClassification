@@ -330,6 +330,13 @@ class DockClassSimplifiedDialog(QDockWidget):
                 button.setToolTip(tr(
                     'Save the displayed composition with the export window '
                     'of QGIS (mode Image: the colours as displayed)'))
+            button = getattr(ui, 'export_all_bands_button', None)
+            if button is not None:
+                button.setText(tr('All bands'))
+                button.setToolTip(tr(
+                    'Save all the bands of the band set in one GeoTIFF with '
+                    'their original values (no stretch), optionally cut to '
+                    'the map extent'))
             ui.label_150.setText(tr('Satellite'))
             ui.box_file.setTitle(tr('Training file'))
             ui.box_class.setTitle(tr('Class'))

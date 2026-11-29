@@ -192,6 +192,9 @@ EXTRA = {
     'Displayed composition (QGIS export window)': "Composition affichée (fenêtre d'export de QGIS)",
     'Save the displayed composition with the export window of QGIS (mode Image: the colours as displayed)':
         "Enregistre la composition affichée avec la fenêtre d'export de QGIS (mode Image : les couleurs telles qu'affichées)",
+    'All bands': 'Toutes les bandes',
+    'Save all the bands of the band set in one GeoTIFF with their original values (no stretch), optionally cut to the map extent':
+        "Enregistre toutes les bandes du jeu de bandes dans un GeoTIFF avec leurs valeurs d'origine (sans étirement), éventuellement découpées à l'emprise de la carte",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",

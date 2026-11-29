@@ -1221,6 +1221,18 @@ def connect_gui():
     export_button.clicked.connect(
         cfg.composition_presets.export_composition_native)
     cfg.dock_class_simpl_dlg.ui.horizontalLayout.addWidget(export_button, 0)
+    all_bands_button = QPushButton(
+        cfg.dock_class_simpl_dlg.ui.frame_bandset)
+    all_bands_button.setIcon(export_button.icon())
+    all_bands_button.setText('All bands')
+    all_bands_button.setToolTip(
+        'Save all the bands of the band set in one GeoTIFF with their '
+        'original values (no stretch), optionally cut to the map extent')
+    all_bands_button.clicked.connect(
+        cfg.composition_presets.export_all_bands)
+    cfg.dock_class_simpl_dlg.ui.horizontalLayout.addWidget(
+        all_bands_button, 0)
+    cfg.dock_class_simpl_dlg.ui.export_all_bands_button = all_bands_button
     cfg.dock_class_simpl_dlg.ui.export_composition_button = export_button
     # custom composition: one list of bands for each of R, G and B
     custom_widget = cfg.composition_presets.create_custom_widget(
