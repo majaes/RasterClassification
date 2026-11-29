@@ -8,21 +8,32 @@
 
 from qgis.PyQt import QtCore, QtGui, QtWidgets
 
-from .ui_raster_classification_part1 import build_part1
-from .ui_raster_classification_part2 import build_part2
-from .ui_raster_classification_part3 import build_part3
-from .ui_raster_classification_part4 import build_part4
-from .ui_raster_classification_part5 import build_part5
-from .ui_raster_classification_retranslate import retranslate_ui
+from .ui_raster_classification_part01 import build_part01
+from .ui_raster_classification_part02 import build_part02
+from .ui_raster_classification_part03 import build_part03
+from .ui_raster_classification_part04 import build_part04
+from .ui_raster_classification_part05 import build_part05
+from .ui_raster_classification_part06 import build_part06
+from .ui_raster_classification_part07 import build_part07
+from .ui_raster_classification_part08 import build_part08
+from .ui_raster_classification_part09 import build_part09
+from .ui_raster_classification_part10 import build_part10
+from .ui_raster_classification_retranslate1 import retranslate_ui1
+from .ui_raster_classification_retranslate2 import retranslate_ui2
 
 
 class Ui_RasterClassification(object):
     def setupUi(self, SemiAutomaticClassificationPlugin):
-        font, icon11, icon7, icon8, item, sizePolicy = build_part1(self, SemiAutomaticClassificationPlugin)
-        font, icon24, sizePolicy = build_part2(self, SemiAutomaticClassificationPlugin, font, icon7, item, sizePolicy)
-        font, sizePolicy = build_part3(self, SemiAutomaticClassificationPlugin, font, icon11, icon24, icon7, icon8, sizePolicy)
-        font, sizePolicy = build_part4(self, SemiAutomaticClassificationPlugin, font, icon24, sizePolicy)
-        build_part5(self, SemiAutomaticClassificationPlugin, font, icon24, sizePolicy)
+        icon1, icon10, icon11, icon4, icon7, icon8, icon9 = build_part01(self, SemiAutomaticClassificationPlugin)
+        build_part02(self, SemiAutomaticClassificationPlugin, icon1, icon11, icon4, icon8, icon9)
+        icon21, = build_part03(self, SemiAutomaticClassificationPlugin, icon10, icon11, icon7)
+        icon24, = build_part04(self, SemiAutomaticClassificationPlugin, icon21)
+        sizePolicy, = build_part05(self, SemiAutomaticClassificationPlugin, icon24)
+        sizePolicy, = build_part06(self, SemiAutomaticClassificationPlugin, icon11, icon24, icon7, icon8, sizePolicy)
+        build_part07(self, SemiAutomaticClassificationPlugin, sizePolicy)
+        sizePolicy, = build_part08(self, SemiAutomaticClassificationPlugin, icon24)
+        build_part09(self, SemiAutomaticClassificationPlugin, icon24, sizePolicy)
+        build_part10(self, SemiAutomaticClassificationPlugin)
 
         self.retranslateUi(SemiAutomaticClassificationPlugin)
         self.SCP_tabs.setCurrentIndex(0)
@@ -33,4 +44,5 @@ class Ui_RasterClassification(object):
         QtCore.QMetaObject.connectSlotsByName(SemiAutomaticClassificationPlugin)
 
     def retranslateUi(self, SemiAutomaticClassificationPlugin):
-        retranslate_ui(self, SemiAutomaticClassificationPlugin)
+        _translate, = retranslate_ui1(self, SemiAutomaticClassificationPlugin)
+        retranslate_ui2(self, SemiAutomaticClassificationPlugin, _translate)
