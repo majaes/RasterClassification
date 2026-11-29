@@ -16,13 +16,12 @@ import re
 import time
 
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QWidget, QHBoxLayout, QLabel, QApplication, QMessageBox
+    QComboBox, QWidget, QHBoxLayout, QLabel, QApplication
 )
 from qgis.core import (
     Qgis, QgsRasterLayer, QgsStyle, QgsColorRampShader, QgsRasterShader,
     QgsSingleBandPseudoColorRenderer, QgsProject, QgsTask, QgsFeedback,
-    QgsApplication, QgsCoordinateTransform, QgsRectangle,
-    QgsCoordinateReferenceSystem
+    QgsApplication
 )
 from qgis.analysis import QgsRasterCalculator, QgsRasterCalculatorEntry
 
@@ -437,91 +436,78 @@ def export_composition_native():
     return True
 
 
-def _crop_window(raster_path):
-    """ Extent of the map canvas in the coordinates of the raster, as
-    (ulx, uly, lrx, lry), or None. """
-    from osgeo import gdal
-    dataset = gdal.Open(raster_path)
-    crs = cfg.util_qgis.get_qgis_crs()
-    raster_crs = QgsCoordinateReferenceSystem()
-    raster_crs.createFromWkt(dataset.GetProjection())
-    extent = cfg.map_canvas.extent()
-    if raster_crs.isValid() and raster_crs != crs:
-        extent = QgsCoordinateTransform(
-            crs, raster_crs, QgsProject.instance()).transformBoundingBox(
-            extent)
-    geo = dataset.GetGeoTransform()
-    right = geo[0] + geo[1] * dataset.RasterXSize
-    bottom = geo[3] + geo[5] * dataset.RasterYSize
-    box = QgsRectangle(geo[0], bottom, right, geo[3]).intersect(extent)
-    if box.isEmpty():
-        return None
-    return box.xMinimum(), box.yMaximum(), box.xMaximum(), box.yMinimum()
-
-
 def export_all_bands():
-    """ Save all the bands of the band set in one multiband GeoTIFF with the
-    original values (no stretch), optionally cut to the map extent: the file
-    can be classified later with the same signatures. """
+    """ Window of the export of all the bands of the band set (file, extent,
+    resolution, bands, options); the bands are saved with their original
+    values (no stretch), so the file can be classified later. """
     from osgeo import gdal
+    from ..ui.export_dialog import ExportBandsDialog
     bandset_x, number = _active_bandset()
     if bandset_x is None:
         return False
-    path = cfg.util_qt.get_save_file_name(
-        None, tr('Export all the bands'), cfg.last_saved_dir or '',
-        '*.tif', 'tif'
-    )
-    if not path:
+    names = [str(n) for n in bandset_x.bands['name'].tolist()]
+    nodata = None
+    try:
+        value = float(bandset_x.bands['nodata'][0])
+        if value == value:
+            nodata = value
+    except (TypeError, ValueError, IndexError):
+        pass
+    virtual = cfg.bandset_catalog.create_virtual_raster(
+        bandset_number=number)
+    dialog = ExportBandsDialog(
+        virtual, names, cfg.map_canvas, nodata=nodata,
+        directory=cfg.last_saved_dir or '', parent=cfg.iface.mainWindow())
+    if not dialog.exec():
         return False
-    if not path.lower().endswith('.tif'):
-        path += '.tif'
-    answer = QMessageBox.question(
-        None, tr('Export all the bands'),
-        tr('Cut the bands to the extent of the map? (Yes: the extent of '
-           'the map, No: the whole band set)'),
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        | QMessageBox.StandardButton.Cancel
-    )
-    if answer == QMessageBox.StandardButton.Cancel:
-        return False
-    crop = answer == QMessageBox.StandardButton.Yes
-    dock_progress.busy(tr('Exporting ...'))
-    QApplication.processEvents()
-    stack = path[:-4] + '_stack.tif' if crop else path
+    values = dialog.values()
+    path = values['path']
+    cfg.last_saved_dir = os.path.dirname(path)
+    dock_progress.start()
+
+    def progress(complete, _message_text, _data):
+        dock_progress.update(complete * 100)
+        QApplication.processEvents()
+        return 0 if dock_progress.is_cancelled() else 1
     try:
         gdal.UseExceptions()
-        cfg.bandset_catalog.create_bandset_stack(
-            bandset_number=number, output_path=stack)
-        if crop:
-            window = _crop_window(stack)
-            if window is None:
-                raise RuntimeError(tr('The map extent is outside the bands.'))
-            gdal.Translate(path, stack, projWin=window, format='GTiff',
-                           creationOptions=['COMPRESS=DEFLATE', 'TILED=YES',
-                                            'BIGTIFF=IF_SAFER'])
+        options = dict(
+            format='GTiff', bandList=values['bands'],
+            projWin=values['window'], xRes=values['resolution'][0],
+            yRes=values['resolution'][1], resampleAlg='nearest',
+            creationOptions=['COMPRESS=%s' % values['compression'],
+                             'TILED=YES', 'BIGTIFF=IF_SAFER'],
+            callback=progress)
+        if values['nodata'] is not None:
+            options['noData'] = values['nodata']
+        gdal.Translate(path, virtual, **options)
         # names of the bands in the file
         dataset = gdal.Open(path, gdal.GA_Update)
-        names = [str(n) for n in bandset_x.bands['name'].tolist()]
-        for index, name in enumerate(names[:dataset.RasterCount]):
-            dataset.GetRasterBand(index + 1).SetDescription(name)
+        for index, band in enumerate(values['bands']):
+            dataset.GetRasterBand(index + 1).SetDescription(names[band - 1])
         dataset = None
-        exported = cfg.iface.addRasterLayer(
-            path, os.path.splitext(os.path.basename(path))[0])
-        if exported is None or not exported.isValid():
-            raise RuntimeError(path)
+        if values['add_to_map']:
+            exported = cfg.iface.addRasterLayer(
+                path, os.path.splitext(os.path.basename(path))[0])
+            if exported is None or not exported.isValid():
+                raise RuntimeError(path)
         _message(tr('Bands saved: %s') % path, Qgis.MessageLevel.Success)
         return True
     except Exception as err:
+        cancelled = dock_progress.is_cancelled()
         cfg.logger.log.error(str(err))
-        _message(tr('Export failed: %s') % err, Qgis.MessageLevel.Critical)
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        if cancelled:
+            _message(tr('Export cancelled.'), Qgis.MessageLevel.Info)
+        else:
+            _message(tr('Export failed: %s') % err,
+                     Qgis.MessageLevel.Critical)
         return False
     finally:
         dock_progress.finish()
-        if crop:
-            try:
-                os.remove(stack)
-            except OSError:
-                pass
 
 
 class PresetCombo(QComboBox):
