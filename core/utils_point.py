@@ -92,7 +92,9 @@ def check_point_in_image(
                 band_top))
         return False
     if output_crs is not None:
-        if cfg.util_gdal.compare_crs(point_crs, output_crs) is False:
+        output_wkt = (output_crs.toWkt() if hasattr(output_crs, 'toWkt')
+                      else output_crs)
+        if cfg.util_gdal.compare_crs(point_crs, output_wkt) is False:
             try:
                 point = project_qgis_point_coordinates(
                     point, point_crs, output_crs

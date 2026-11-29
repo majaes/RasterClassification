@@ -92,7 +92,7 @@ def read_project_variables():
             name_suffix='.xml'
         )
         xml = cfg.util_qgis.read_project_variable(bandset_key, '')
-        with open(xml_file, 'w') as output_file:
+        with open(xml_file, 'w', encoding='utf-8') as output_file:
             output_file.write(xml)
         # add empty bandset
         cfg.bst.add_band_set_tab(position=bandset_number)

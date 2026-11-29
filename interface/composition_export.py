@@ -57,7 +57,7 @@ class ExportBandsTask(QgsTask):
         self.selection = values['path'][:-4] + '_selection.vrt'
         self.error = None
 
-    def _progress(self, complete, _message, _data):
+    def _progress(self, complete, _text, _data):
         self.setProgress(complete * 100)
         return 0 if self.isCanceled() else 1
 

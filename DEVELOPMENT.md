@@ -35,6 +35,14 @@ Renaming them is possible but would break old translations, files or projects.
 The code imports Qt only through `qgis.PyQt`, so the same files run on QGIS 3.34+ (Qt 5) and QGIS 4 (Qt 6). Do not
 import `PyQt5` or `PyQt6` directly.
 
+## Size of the files
+
+No Python file of the plugin (outside `lib/` and the compiled `ui/resources_rc.py`) is above 500 lines. Big modules were split
+by moving whole functions (or groups of methods, as mixin classes) into sibling modules; the original module keeps
+exposing every name (explicit re-exports and `__all__`), so `cfg.bst.xxx`, `cfg.scp_dock.xxx`, `cfg.utils.xxx`... still work.
+The generated `ui/ui_raster_classification*.py` files are cut in consecutive parts that `setupUi` calls in order: edit
+them by hand, a pyuic regeneration would overwrite the split.
+
 ## Tests
 
 The checks in `tests/` (translations, satellite detection, multiband band sets, export window values) run with the Python of QGIS, from the folder that contains `RasterClassification`:

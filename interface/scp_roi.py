@@ -128,18 +128,12 @@ def left_click_manual(point):
     if point is False:
         cfg.mx.msg_war_3()
         return False
-    time = cfg.utils.get_time()
-    name = '%s%s' % (cfg.temp_roi_name, time)
     # crs
     bandset_number = cfg.project_registry[cfg.reg_active_bandset_number]
     bandset_x = cfg.bandset_catalog.get(bandset_number)
     band_count = bandset_x.get_band_count()
     if band_count == 0:
         return False
-    memory_layer = cfg.util_qgis.add_vector_layer(
-        'MultiPolygon?crs=%s' % qgis_crs.toWkt(), name, 'memory'
-    )
-    memory_layer.setCrs(qgis_crs)
     cfg.roi_points.append(point)
     # rubber band polygon to store vertices
     cfg.scp_dock_rubber_roi.addPoint(point)

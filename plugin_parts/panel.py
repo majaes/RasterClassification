@@ -180,11 +180,7 @@ def configure_widgets():
     cfg.dialog.ui.password_copernicus_lineEdit.setEchoMode(
         QLineEdit.EchoMode.Password
     )
-    # signature threshold
-    cfg.util_qt.insert_table_column(
-        sig_table, 7,
-        cfg.signature_id_column_name, None, True
-    )
+    # signature threshold (the column of the identifiers is added above)
     cfg.util_qt.set_column_width_list(
         sig_table, [[4, 100], [5, 100], [6, 100]]
     )

@@ -179,8 +179,9 @@ class PlotDrawMixin:
                 bbox_to_anchor=(0.1, 0.0, 1.1, 1.0), loc=1, borderaxespad=0.
             ).draggable()
         self.ax.set_xticks(wavelengths_list)
-        self.ax.xaxis.set_major_locator(MaxNLocator(7))
-        self.ax.yaxis.set_major_locator(MaxNLocator(5))
+        if MaxNLocator is not None:
+            self.ax.xaxis.set_major_locator(MaxNLocator(7))
+            self.ax.yaxis.set_major_locator(MaxNLocator(5))
         try:
             if self.first_plot is True:
                 self.first_plot = False

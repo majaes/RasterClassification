@@ -89,7 +89,7 @@ def display_osm():
         <BandsCount>3</BandsCount>
         </GDAL_WMS>
         """
-    with open(temp_path, 'w') as output_file:
+    with open(temp_path, 'w', encoding='utf-8') as output_file:
         output_file.write(xml)
     cfg.util_qgis.add_raster_layer(temp_path, 'OpenStreetMap')
 

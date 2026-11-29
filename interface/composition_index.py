@@ -65,6 +65,7 @@ class IndexTask(QgsTask):
         self.name = name
         self.number = number
         self.minimum = minimum
+        self.error = None
         self.maximum = maximum
         self.ramp_name = ramp_name
         self.feedback = QgsFeedback()

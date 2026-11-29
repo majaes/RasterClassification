@@ -150,7 +150,7 @@ def create_rgb_color_composite(color_composite, bandset_number=None):
         except Exception as err:
             cfg.logger.log.error(str(err))
             return False
-        cfg.logger.log.error(
+        cfg.logger.log.debug(
             'create_rgb_color_composite: %s-%s-%s'
             % (str(composite[0]), str(composite[1]), str(composite[2]))
         )

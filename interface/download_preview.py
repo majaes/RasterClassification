@@ -260,7 +260,7 @@ def display_nasa_images(row, preview=False):
                 '%s/%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
         ):
             r = cfg.util_qgis.add_raster_layer(
-                '%s//%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
+                '%s/%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
             )
             cfg.util_qgis.set_raster_color_composite(r, 1, 2, 3)
         return None
@@ -305,7 +305,7 @@ def display_mpc_images(row, preview=False):
                 '%s/%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
         ):
             r = cfg.util_qgis.add_raster_layer(
-                '%s//%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
+                '%s/%s.vrt' % (cfg.rs.configurations.temp.dir, image_id)
             )
             cfg.util_qgis.set_raster_color_composite(r, 1, 2, 3)
         return None

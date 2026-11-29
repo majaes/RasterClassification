@@ -34,7 +34,6 @@ except Exception as error:
 
 import qgis.utils as qgis_utils
 
-global plugin_check
 
 try:
     # import the PyQt libraries

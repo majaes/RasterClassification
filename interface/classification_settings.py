@@ -23,6 +23,8 @@
 
 import ast
 
+from ..core.language import tr
+
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
 
@@ -184,7 +186,7 @@ def read_algorithm_settings(classifier_name, classification_confidence):
         # exclude first element of combo that is empty
         if len(pretrained_segmentation) == 1:
             pretrained_segmentation = None
-
+            raise ValueError(tr('Choose a pretrained segmentation model.'))
         model_class_names = (
             cfg.rs.configurations.segmentation_model_class_dict[
                 pretrained_segmentation]
