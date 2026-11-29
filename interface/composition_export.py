@@ -43,17 +43,54 @@ def export_composition_native():
     return True
 
 
+def style_exported_layer(layer, composition, bands):
+    """ The exported file is shown like the composition it comes from: its
+    bands in red, green and blue (when they are all in the file) and the
+    contrast stretch of the plugin (cumulative cut), instead of the first
+    three bands with the default stretch of QGIS. """
+    renderer = layer.renderer()
+    if not hasattr(renderer, 'setRedBand'):
+        return False
+    if composition is not None:
+        try:
+            positions = [bands.index(band) + 1 for band in composition]
+        except ValueError:
+            positions = None
+        if positions is not None:
+            renderer.setRedBand(positions[0])
+            renderer.setGreenBand(positions[1])
+            renderer.setBlueBand(positions[2])
+    cfg.util_qgis.set_raster_contrast_enhancement(
+        layer, cfg.default_contrast)
+    layer.triggerRepaint()
+    return True
+
+
+def _displayed_composition(number):
+    """ Bands (R, G, B) of the composition displayed for the band set, or
+    None. """
+    layer = cfg.virtual_bandset_dict.get(number)
+    try:
+        renderer = layer.renderer()
+        return (renderer.redBand(), renderer.greenBand(),
+                renderer.blueBand())
+    except Exception as err:
+        cfg.log_exception(err)
+        return None
+
+
 class ExportBandsTask(QgsTask):
     """ Export of the bands in a background task (the panel stays usable and
     the export can be cancelled). """
 
-    def __init__(self, virtual, names, values):
+    def __init__(self, virtual, names, values, composition=None):
         flag = getattr(QgsTask, 'Flag', QgsTask).CanCancel
         QgsTask.__init__(self, 'Raster Classification: %s' % tr(
             'Export all the bands'), flag)
         self.virtual = virtual
         self.names = names
         self.values = values
+        self.composition = composition
         self.selection = values['path'][:-4] + '_selection.vrt'
         self.error = None
 
@@ -134,6 +171,11 @@ class ExportBandsTask(QgsTask):
                 _message(tr('Export failed: %s') % path,
                          Qgis.MessageLevel.Critical)
                 return
+            try:
+                style_exported_layer(
+                    exported, self.composition, self.values['bands'])
+            except Exception as err:
+                cfg.log_exception(err)
         _message(tr('Bands saved: %s') % path, Qgis.MessageLevel.Success)
 
 
@@ -165,7 +207,8 @@ def export_all_bands():
         return False
     values = dialog.values()
     cfg.last_saved_dir = os.path.dirname(values['path'])
-    task = ExportBandsTask(virtual, names, values)
+    task = ExportBandsTask(
+        virtual, names, values, _displayed_composition(number))
     TASKS.append(task)
     dock_progress.start(task.cancel)
     task.progressChanged.connect(dock_progress.update)

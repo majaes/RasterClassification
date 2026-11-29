@@ -175,6 +175,60 @@ class TreeItemTests(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
+class ExportedLayerStyleTests(unittest.TestCase):
+    """ The exported bands are shown like the composition they come from. """
+
+    def test_bands_of_the_composition_and_stretch(self):
+        import importlib
+        from osgeo import gdal
+        from qgis.core import QgsRasterLayer
+        get_app()
+        cfg = importlib.import_module(NAME + '.core.config')
+        export = importlib.import_module(
+            NAME + '.interface.composition_export')
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, 'five.tif')
+        dataset = gdal.GetDriverByName('GTiff').Create(
+            path, 10, 10, 4, gdal.GDT_UInt16)
+        dataset.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
+        dataset.SetProjection('EPSG:32632')
+        for band in range(4):
+            dataset.GetRasterBand(band + 1).Fill(10 * (band + 1))
+        dataset = None
+        calls = []
+
+        class Util:
+            @staticmethod
+            def set_raster_contrast_enhancement(layer, contrast):
+                calls.append(contrast)
+
+        cfg.util_qgis = Util
+        try:
+            # the composition (8, 7, 3) with a file that keeps the bands
+            # [3, 8, 1, 7] in this order: 8 is the 2nd, 7 the 4th, 3 the 1st
+            layer = QgsRasterLayer(path, 'x')
+            self.assertTrue(layer.isValid())
+            self.assertTrue(export.style_exported_layer(
+                layer, (8, 7, 3), [3, 8, 1, 7]))
+            renderer = layer.renderer()
+            self.assertEqual((renderer.redBand(), renderer.greenBand(),
+                              renderer.blueBand()), (2, 4, 1))
+            self.assertEqual(len(calls), 1)
+            # a band of the composition is not in the file: the default
+            # bands are kept, the stretch is applied
+            layer = QgsRasterLayer(path, 'y')
+            renderer = layer.renderer()
+            default = (renderer.redBand(), renderer.greenBand(),
+                       renderer.blueBand())
+            export.style_exported_layer(layer, (8, 7, 3), [1, 2, 3, 4])
+            renderer = layer.renderer()
+            self.assertEqual((renderer.redBand(), renderer.greenBand(),
+                              renderer.blueBand()), default)
+            self.assertEqual(len(calls), 2)
+        finally:
+            cfg.util_qgis = None
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])
