@@ -16,12 +16,12 @@ import re
 import time
 
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QWidget, QHBoxLayout, QLabel, QApplication, QMessageBox
+    QComboBox, QWidget, QHBoxLayout, QLabel
 )
 from qgis.core import (
     Qgis, QgsRasterLayer, QgsStyle, QgsColorRampShader, QgsRasterShader,
     QgsSingleBandPseudoColorRenderer, QgsProject, QgsTask, QgsFeedback,
-    QgsApplication, QgsCoordinateTransform, QgsRectangle, QgsCoordinateReferenceSystem
+    QgsApplication
 )
 from qgis.analysis import QgsRasterCalculator, QgsRasterCalculatorEntry
 
@@ -417,25 +417,6 @@ def hide_custom_widgets():
         widget.setVisible(False)
 
 
-def _stretch_limits(layer, renderer):
-    """ Minimum and maximum displayed for each of R, G and B. """
-    limits = []
-    for enhancement, band in (
-            (renderer.redContrastEnhancement(), renderer.redBand()),
-            (renderer.greenContrastEnhancement(), renderer.greenBand()),
-            (renderer.blueContrastEnhancement(), renderer.blueBand())):
-        if enhancement is not None:
-            minimum = enhancement.minimumValue()
-            maximum = enhancement.maximumValue()
-        else:
-            stats = layer.dataProvider().bandStatistics(band)
-            minimum, maximum = stats.minimumValue, stats.maximumValue
-        if maximum <= minimum:
-            maximum = minimum + 1
-        limits.append((band, minimum, maximum))
-    return limits
-
-
 def export_composition_native():
     """ Open the export window of QGIS (Save raster layer as) for the
     displayed composition: format, extent, resolution and options as in
@@ -453,151 +434,6 @@ def export_composition_native():
     cfg.iface.setActiveLayer(layer)
     cfg.iface.actionLayerSaveAs().trigger()
     return True
-
-
-def export_composition():
-    """ Save the displayed composition as an RGB GeoTIFF (8 bit) with the
-    same stretch as the display, and add it to the project. """
-    from osgeo import gdal
-    number = cfg.project_registry[cfg.reg_active_bandset_number]
-    layer = cfg.virtual_bandset_dict.get(number)
-    try:
-        valid = (layer is not None and cfg.util_qgis.get_qgis_project()
-                 .mapLayer(layer.id()) is not None)
-    except RuntimeError:
-        valid = False
-    renderer = layer.renderer() if valid else None
-    if renderer is None or not hasattr(renderer, 'redBand'):
-        _message('Display a color composition first.')
-        return False
-    name = layer.name()
-    path = cfg.util_qt.get_save_file_name(
-        None, tr('Export the composition'),
-        os.path.join(cfg.last_saved_dir or '', re.sub(r'[^\w. -]', '_', name)),
-        '*.tif', 'tif'
-    )
-    if not path:
-        return False
-    if not path.lower().endswith('.tif'):
-        path += '.tif'
-    limits = _stretch_limits(layer, renderer)
-    dock_progress.busy(tr('Exporting ...'))
-    QApplication.processEvents()
-    vrt = path[:-4] + '_tmp.vrt'
-    try:
-        gdal.UseExceptions()
-        source = gdal.Open(layer.source().split('|')[0])
-        # value 0 is the border of the image: it stays transparent
-        gdal.Translate(vrt, source, format='VRT',
-                       bandList=[b for b, _mn, _mx in limits], noData=0)
-        gdal.Translate(
-            path, vrt, format='GTiff', outputType=gdal.GDT_Byte,
-            scaleParams=[[mn, mx, 1, 255] for _b, mn, mx in limits],
-            noData=0, creationOptions=['COMPRESS=DEFLATE', 'TILED=YES'])
-        exported = cfg.iface.addRasterLayer(
-            path, os.path.splitext(os.path.basename(path))[0])
-        if exported is None or not exported.isValid():
-            raise RuntimeError(path)
-        _message(tr('Composition saved: %s') % path,
-                 Qgis.MessageLevel.Success)
-        return True
-    except Exception as err:
-        cfg.logger.log.error(str(err))
-        _message(tr('Export failed: %s') % err, Qgis.MessageLevel.Critical)
-        return False
-    finally:
-        dock_progress.finish()
-        try:
-            os.remove(vrt)
-        except OSError:
-            pass
-
-
-def _crop_window(raster_path):
-    """ Extent of the map canvas in the coordinates of the raster, as
-    (ulx, uly, lrx, lry), or None. """
-    from osgeo import gdal
-    dataset = gdal.Open(raster_path)
-    crs = cfg.util_qgis.get_qgis_crs()
-    raster_crs = QgsCoordinateReferenceSystem()
-    raster_crs.createFromWkt(dataset.GetProjection())
-    extent = cfg.map_canvas.extent()
-    if raster_crs.isValid() and raster_crs != crs:
-        extent = QgsCoordinateTransform(
-            crs, raster_crs, QgsProject.instance()).transformBoundingBox(
-            extent)
-    geo = dataset.GetGeoTransform()
-    right = geo[0] + geo[1] * dataset.RasterXSize
-    bottom = geo[3] + geo[5] * dataset.RasterYSize
-    box = QgsRectangle(geo[0], bottom, right, geo[3]).intersect(extent)
-    if box.isEmpty():
-        return None
-    return box.xMinimum(), box.yMaximum(), box.xMaximum(), box.yMinimum()
-
-
-def export_all_bands():
-    """ Save all the bands of the band set in one multiband GeoTIFF with the
-    original values (no stretch), optionally cut to the map extent: the file
-    can be classified later with the same signatures. """
-    from osgeo import gdal
-    bandset_x, number = _active_bandset()
-    if bandset_x is None:
-        return False
-    path = cfg.util_qt.get_save_file_name(
-        None, tr('Export all the bands'), cfg.last_saved_dir or '',
-        '*.tif', 'tif'
-    )
-    if not path:
-        return False
-    if not path.lower().endswith('.tif'):
-        path += '.tif'
-    answer = QMessageBox.question(
-        None, tr('Export all the bands'),
-        tr('Cut the bands to the extent of the map? (Yes: the extent of '
-           'the map, No: the whole band set)'),
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        | QMessageBox.StandardButton.Cancel
-    )
-    if answer == QMessageBox.StandardButton.Cancel:
-        return False
-    crop = answer == QMessageBox.StandardButton.Yes
-    dock_progress.busy(tr('Exporting ...'))
-    QApplication.processEvents()
-    stack = path[:-4] + '_stack.tif' if crop else path
-    try:
-        gdal.UseExceptions()
-        cfg.bandset_catalog.create_bandset_stack(
-            bandset_number=number, output_path=stack)
-        if crop:
-            window = _crop_window(stack)
-            if window is None:
-                raise RuntimeError(tr('The map extent is outside the bands.'))
-            gdal.Translate(path, stack, projWin=window, format='GTiff',
-                           creationOptions=['COMPRESS=DEFLATE', 'TILED=YES',
-                                            'BIGTIFF=IF_SAFER'])
-        # names of the bands in the file
-        dataset = gdal.Open(path, gdal.GA_Update)
-        names = [str(n) for n in bandset_x.bands['name'].tolist()]
-        for index, name in enumerate(names[:dataset.RasterCount]):
-            dataset.GetRasterBand(index + 1).SetDescription(name)
-        dataset = None
-        exported = cfg.iface.addRasterLayer(
-            path, os.path.splitext(os.path.basename(path))[0])
-        if exported is None or not exported.isValid():
-            raise RuntimeError(path)
-        _message(tr('Bands saved: %s') % path, Qgis.MessageLevel.Success)
-        return True
-    except Exception as err:
-        cfg.logger.log.error(str(err))
-        _message(tr('Export failed: %s') % err, Qgis.MessageLevel.Critical)
-        return False
-    finally:
-        dock_progress.finish()
-        if crop:
-            try:
-                os.remove(stack)
-            except OSError:
-                pass
 
 
 class PresetCombo(QComboBox):

@@ -190,6 +190,8 @@ EXTRA = {
     'The band set has %s bands and the files do not name a satellite. Use the wavelengths of %s? The bands must be in the order of the satellite.':
         "Le jeu de bandes compte %s bandes et les fichiers ne nomment pas de satellite. Utiliser les longueurs d'onde de %s ? Les bandes doivent être dans l'ordre du satellite.",
     'Displayed composition (QGIS export window)': "Composition affichée (fenêtre d'export de QGIS)",
+    'Save the displayed composition with the export window of QGIS (mode Image: the colours as displayed)':
+        "Enregistre la composition affichée avec la fenêtre d'export de QGIS (mode Image : les couleurs telles qu'affichées)",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",
