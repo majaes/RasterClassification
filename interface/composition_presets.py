@@ -469,23 +469,39 @@ def export_all_bands():
         dock_progress.update(complete * 100)
         QApplication.processEvents()
         return 0 if dock_progress.is_cancelled() else 1
+    selection = path[:-4] + '_selection.vrt'
     try:
         gdal.UseExceptions()
-        options = dict(
-            format='GTiff', bandList=values['bands'],
-            projWin=values['window'], xRes=values['resolution'][0],
-            yRes=values['resolution'][1], resampleAlg='nearest',
-            creationOptions=['COMPRESS=%s' % values['compression'],
-                             'TILED=YES', 'BIGTIFF=IF_SAFER'],
-            callback=progress)
+        # the chosen bands, with their names (a virtual file)
+        select_options = dict(format='VRT', bandList=values['bands'])
         if values['nodata'] is not None:
-            options['noData'] = values['nodata']
-        gdal.Translate(path, virtual, **options)
-        # names of the bands in the file
-        dataset = gdal.Open(path, gdal.GA_Update)
+            select_options['noData'] = values['nodata']
+        chosen = gdal.Translate(selection, virtual, **select_options)
         for index, band in enumerate(values['bands']):
-            dataset.GetRasterBand(index + 1).SetDescription(names[band - 1])
-        dataset = None
+            chosen.GetRasterBand(index + 1).SetDescription(names[band - 1])
+        chosen.FlushCache()
+        chosen = None
+        creation = ['COMPRESS=%s' % values['compression']] + list(
+            values['format_options'])
+        x_res, y_res = values['resolution']
+        west, north, east, south = values['window']
+        if values['reproject']:
+            warp_options = dict(
+                format=values['driver'], dstSRS=values['crs'],
+                outputBounds=(west, south, east, north), xRes=x_res,
+                yRes=y_res, resampleAlg=values['resampling'],
+                creationOptions=creation, multithread=True,
+                callback=progress)
+            if values['nodata'] is not None:
+                warp_options['srcNodata'] = values['nodata']
+                warp_options['dstNodata'] = values['nodata']
+            gdal.Warp(path, selection, **warp_options)
+        else:
+            gdal.Translate(
+                path, selection, format=values['driver'],
+                projWin=values['window'], xRes=x_res, yRes=y_res,
+                resampleAlg=values['resampling'], creationOptions=creation,
+                callback=progress)
         if values['add_to_map']:
             exported = cfg.iface.addRasterLayer(
                 path, os.path.splitext(os.path.basename(path))[0])
@@ -508,6 +524,10 @@ def export_all_bands():
         return False
     finally:
         dock_progress.finish()
+        try:
+            os.remove(selection)
+        except OSError:
+            pass
 
 
 class PresetCombo(QComboBox):

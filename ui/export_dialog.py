@@ -4,8 +4,9 @@
 # (GPL v3 or later). This file is part of Raster Classification and is
 # distributed under the same license.
 
-""" Window of the export of all the bands of the band set: file, extent,
-resolution, bands to save and options, as in the export window of QGIS. """
+""" Window of the export of all the bands of the band set: file, format,
+CRS, extent, resolution, bands to save and options, as in the export window
+of QGIS. """
 
 from osgeo import gdal
 from qgis.PyQt.QtCore import Qt
@@ -15,12 +16,23 @@ from qgis.PyQt.QtWidgets import (
     QComboBox, QCheckBox, QDialogButtonBox, QFileDialog
 )
 from qgis.core import (
-    QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject
+    QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject,
+    QgsRectangle
 )
+from qgis.gui import QgsProjectionSelectionWidget
 
 from ..core.language import tr
 
 COMPRESSIONS = ('DEFLATE', 'LZW', 'NONE')
+# (label, GDAL driver, creation options of the format)
+FORMATS = (
+    ('GeoTIFF', 'GTiff', ['TILED=YES', 'BIGTIFF=IF_SAFER']),
+    ('GeoTIFF (BigTIFF, more than 4 GB)', 'GTiff',
+     ['TILED=YES', 'BIGTIFF=YES']),
+    ('Cloud Optimized GeoTIFF (COG)', 'COG', ['BIGTIFF=IF_SAFER']),
+)
+RESAMPLINGS = (('Nearest neighbour', 'near'), ('Bilinear', 'bilinear'),
+               ('Cubic', 'cubic'))
 
 
 def _spin(decimals=4, minimum=-1e12, maximum=1e12):
@@ -42,12 +54,13 @@ class ExportBandsDialog(QDialog):
         dataset = gdal.Open(virtual_path)
         geo = dataset.GetGeoTransform()
         self.size = (dataset.RasterXSize, dataset.RasterYSize)
-        self.full_extent = (
+        self.full_extent = QgsRectangle(
             geo[0], geo[3] + geo[5] * dataset.RasterYSize,
             geo[0] + geo[1] * dataset.RasterXSize, geo[3])
         self.full_resolution = (geo[1], abs(geo[5]))
         self.crs = QgsCoordinateReferenceSystem()
         self.crs.createFromWkt(dataset.GetProjection())
+        self.target_crs = self.crs
         band = dataset.GetRasterBand(1)
         self.bytes = max(1, gdal.GetDataTypeSize(band.DataType) // 8)
         self.data_type = gdal.GetDataTypeName(band.DataType)
@@ -63,11 +76,18 @@ class ExportBandsDialog(QDialog):
             | QDialogButtonBox.StandardButton.Cancel)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        layout.addWidget(self.buttons)
+        # as in the export window of QGIS: the check box beside the buttons
+        self.add_to_map = QCheckBox(tr('Add the saved files to the map'))
+        self.add_to_map.setChecked(True)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.add_to_map)
+        bottom.addStretch(1)
+        bottom.addWidget(self.buttons)
+        layout.addLayout(bottom)
         self._set_full_extent()
         self._set_full_resolution()
         self._update_info()
-        self.resize(560, 700)
+        self.resize(580, 760)
 
     # ---- widgets
     def _file_row(self):
@@ -81,10 +101,15 @@ class ExportBandsDialog(QDialog):
         browse.clicked.connect(self._browse)
         grid.addWidget(browse, 0, 2)
         grid.addWidget(QLabel(tr('Format')), 1, 0)
-        grid.addWidget(QLabel('GeoTIFF'), 1, 1)
+        self.format_combo = QComboBox()
+        for label, _driver, _options in FORMATS:
+            self.format_combo.addItem(tr(label))
+        grid.addWidget(self.format_combo, 1, 1, 1, 2)
         grid.addWidget(QLabel(tr('CRS')), 2, 0)
-        grid.addWidget(QLabel('%s  %s' % (
-            self.crs.authid(), self.crs.description())), 2, 1, 1, 2)
+        self.crs_widget = QgsProjectionSelectionWidget()
+        self.crs_widget.setCrs(self.crs)
+        self.crs_widget.crsChanged.connect(self._crs_changed)
+        grid.addWidget(self.crs_widget, 2, 1, 1, 2)
         grid.setColumnStretch(1, 1)
         return grid
 
@@ -116,7 +141,7 @@ class ExportBandsDialog(QDialog):
     def _resolution_group(self):
         box = QGroupBox(tr('Resolution'))
         grid = QGridLayout(box)
-        self.x_res, self.y_res = _spin(4, 1e-9), _spin(4, 1e-9)
+        self.x_res, self.y_res = _spin(6, 1e-9), _spin(6, 1e-9)
         self.x_res.valueChanged.connect(self._update_info)
         self.y_res.valueChanged.connect(self._update_info)
         grid.addWidget(QLabel(tr('Horizontal')), 0, 0)
@@ -126,8 +151,16 @@ class ExportBandsDialog(QDialog):
         reset = QPushButton(tr('Band set resolution'))
         reset.clicked.connect(self._set_full_resolution)
         grid.addWidget(reset, 0, 4)
+        grid.addWidget(QLabel(tr('Resampling')), 1, 0)
+        self.resampling = QComboBox()
+        for label, _method in RESAMPLINGS:
+            self.resampling.addItem(tr(label))
+        self.resampling.setToolTip(tr(
+            'Used when the CRS or the resolution changes; nearest neighbour '
+            'keeps the original values'))
+        grid.addWidget(self.resampling, 1, 1, 1, 2)
         self.info = QLabel()
-        grid.addWidget(self.info, 1, 0, 1, 5)
+        grid.addWidget(self.info, 2, 0, 1, 5)
         grid.setColumnStretch(1, 1)
         grid.setColumnStretch(3, 1)
         return box
@@ -175,11 +208,34 @@ class ExportBandsDialog(QDialog):
         self.use_nodata.toggled.connect(self.nodata.setEnabled)
         grid.addWidget(self.use_nodata, 2, 0)
         grid.addWidget(self.nodata, 2, 1)
-        self.add_to_map = QCheckBox(tr('Add the saved file to the map'))
-        self.add_to_map.setChecked(True)
-        grid.addWidget(self.add_to_map, 3, 0, 1, 2)
         grid.setColumnStretch(1, 1)
         return box
+
+    # ---- coordinates
+    def _transform(self, rectangle, source, destination):
+        if (not source.isValid() or not destination.isValid()
+                or source == destination):
+            return rectangle
+        return QgsCoordinateTransform(
+            source, destination,
+            QgsProject.instance()).transformBoundingBox(rectangle)
+
+    def _current_extent(self):
+        return QgsRectangle(self.west.value(), self.south.value(),
+                            self.east.value(), self.north.value())
+
+    def _show_extent(self, rectangle):
+        self.west.setValue(rectangle.xMinimum())
+        self.east.setValue(rectangle.xMaximum())
+        self.south.setValue(rectangle.yMinimum())
+        self.north.setValue(rectangle.yMaximum())
+
+    def _scale(self):
+        """ Size of the band set extent in the target CRS compared with the
+        size in its own CRS (to express the resolution in the new units). """
+        full = self._transform(self.full_extent, self.crs, self.target_crs)
+        return (full.width() / self.full_extent.width(),
+                full.height() / self.full_extent.height())
 
     # ---- actions
     def _browse(self):
@@ -193,27 +249,37 @@ class ExportBandsDialog(QDialog):
             self.band_list.item(index).setCheckState(
                 Qt.CheckState.Checked if state else Qt.CheckState.Unchecked)
 
+    def _crs_changed(self, crs):
+        """ The extent and the resolution follow the new CRS. """
+        previous = self.target_crs
+        if not crs.isValid() or crs == previous:
+            return
+        extent = self._transform(self._current_extent(), previous, crs)
+        factor_x = (extent.width() / (self.east.value() - self.west.value())
+                    if self.east.value() > self.west.value() else 1)
+        factor_y = (extent.height() / (self.north.value()
+                                       - self.south.value())
+                    if self.north.value() > self.south.value() else 1)
+        x_res, y_res = self.x_res.value(), self.y_res.value()
+        self.target_crs = crs
+        self._show_extent(extent)
+        self.x_res.setValue(x_res * factor_x)
+        self.y_res.setValue(y_res * factor_y)
+        self._update_info()
+
     def _set_full_extent(self):
-        west, south, east, north = self.full_extent
-        for spin, value in ((self.west, west), (self.south, south),
-                            (self.east, east), (self.north, north)):
-            spin.setValue(value)
+        self._show_extent(self._transform(
+            self.full_extent, self.crs, self.target_crs))
 
     def _set_canvas_extent(self):
-        extent = self.canvas.extent()
         canvas_crs = self.canvas.mapSettings().destinationCrs()
-        if self.crs.isValid() and canvas_crs != self.crs:
-            extent = QgsCoordinateTransform(
-                canvas_crs, self.crs,
-                QgsProject.instance()).transformBoundingBox(extent)
-        self.west.setValue(extent.xMinimum())
-        self.east.setValue(extent.xMaximum())
-        self.south.setValue(extent.yMinimum())
-        self.north.setValue(extent.yMaximum())
+        self._show_extent(self._transform(
+            self.canvas.extent(), canvas_crs, self.target_crs))
 
     def _set_full_resolution(self):
-        self.x_res.setValue(self.full_resolution[0])
-        self.y_res.setValue(self.full_resolution[1])
+        scale_x, scale_y = self._scale()
+        self.x_res.setValue(self.full_resolution[0] * scale_x)
+        self.y_res.setValue(self.full_resolution[1] * scale_y)
 
     def checked_bands(self):
         return [i + 1 for i in range(self.band_list.count())
@@ -246,11 +312,18 @@ class ExportBandsDialog(QDialog):
         path = self.path_edit.text().strip()
         if not path.lower().endswith('.tif'):
             path += '.tif'
+        _label, driver, format_options = FORMATS[
+            self.format_combo.currentIndex()]
         return {
             'path': path,
+            'driver': driver,
+            'format_options': list(format_options),
+            'crs': self.target_crs.toWkt(),
+            'reproject': self.target_crs != self.crs,
             'window': (self.west.value(), self.north.value(),
                        self.east.value(), self.south.value()),
             'resolution': (self.x_res.value(), self.y_res.value()),
+            'resampling': RESAMPLINGS[self.resampling.currentIndex()][1],
             'bands': self.checked_bands(),
             'compression': COMPRESSIONS[self.compression.currentIndex()],
             'nodata': (self.nodata.value() if self.use_nodata.isChecked()
