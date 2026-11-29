@@ -1,0 +1,295 @@
+# SemiAutomaticClassificationPlugin
+# The Semi-Automatic Classification Plugin for QGIS allows for the supervised
+# classification of remote sensing images, providing tools for the download,
+# the preprocessing and postprocessing of images.
+# begin: 2012-12-29
+# Copyright (C) 2012-2026 by Luca Congedo.
+# Author: Luca Congedo
+# Email: ing.congedoluca@gmail.com
+#
+# This file is part of SemiAutomaticClassificationPlugin.
+# SemiAutomaticClassificationPlugin is free software: you can redistribute it
+# and/or modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation,
+# either version 3 of the License, or (at your option) any later version.
+# SemiAutomaticClassificationPlugin is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty
+# of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+# See the GNU General Public License for more details.
+# You should have received a copy of the GNU General Public License
+# along with SemiAutomaticClassificationPlugin.
+# If not, see <https://www.gnu.org/licenses/>.
+
+
+
+cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
+
+from .scp_common import (
+    zoom_to_roi_polygons, macroclass_info_completer
+)
+
+
+
+""" TrainingLayerTreeEditMixin """
+
+
+class TrainingLayerTreeEditMixin:
+
+    # edited cell
+    def edited_cell_tree(self, item, column):
+        table = cfg.dock_class_simpl_dlg.ui.signature_list_treeWidget
+        table.setSortingEnabled(False)
+        table.blockSignals(True)
+        reload = False
+        # items
+        try:
+            signature_id = list(self.class_dock_tree.keys())[
+                list(self.class_dock_tree.values()).index(item)]
+            macroclass_id = False
+        except Exception as err:
+            cfg.log_exception(err)
+            try:
+                macroclass_id = list(self.macroclass_dock_tree.keys())[
+                    list(self.macroclass_dock_tree.values()).index(item)]
+                signature_id = False
+            except Exception as err:
+                cfg.logger.log.error(str(err))
+                self.roi_signature_table_tree()
+                return
+        # item value
+        value = item.text(column)
+        cfg.logger.log.debug(
+            'edited_cell_tree column: %s; value: %s'
+            % (str(column), str(value))
+        )
+        cfg.logger.log.debug(
+            'signature_id: %s; macroclass_id: %s'
+            % (str(signature_id), str(macroclass_id))
+        )
+        # macroclass column
+        if column == 0:
+            # signature item
+            if signature_id is not False:
+                # get old value from table
+                old_value = self.signature_catalog.table[
+                    self.signature_catalog.table[
+                        'signature_id'] == signature_id].macroclass_id[0]
+                try:
+                    value = int(value)
+                except Exception as err:
+                    cfg.log_exception(err)
+                    item.setData(column, old_value)
+                    value = old_value
+                if old_value != value:
+                    if value < 0:
+                        item.setData(column, old_value)
+                    else:
+                        # set macroclass in table
+                        self.signature_catalog.table.macroclass_id[
+                            self.signature_catalog.table[
+                                'signature_id'] == signature_id] = value
+                        # add macroclass in dictionary
+                        if value not in self.signature_catalog.macroclasses:
+                            self.signature_catalog.macroclasses[value] = (
+                                'macroclass'
+                            )
+                            macroclass_color = (
+                                cfg.rs.shared_tools.random_color()
+                            )
+                            self.signature_catalog.macroclasses_color_string[
+                                value] = macroclass_color
+                        # check if isolated macroclass
+                        check_id = self.signature_catalog.table.macroclass_id[
+                            self.signature_catalog.table[
+                                'macroclass_id'] == old_value]
+                        if len(check_id) == 0:
+                            try:
+                                del self.signature_catalog.macroclasses[
+                                    old_value]
+                                del self.macroclass_dock_tree[old_value]
+                                cat = self.signature_catalog
+                                del cat.macroclasses_color_string[old_value]
+                            except Exception as err:
+                                cfg.log_exception(err)
+                        # set macroclass in geometry
+                        expression = '"%s" = \'%s\'' % (
+                            cfg.rs.configurations.uid_field_name, signature_id
+                        )
+                        self.edit_vector(
+                            expression=expression, field_name='macroclass_id',
+                            value=value
+                        )
+                # set selected in table
+                checked = item.checkState(0)
+                if checked == 2:
+                    self.signature_catalog.table.selected[
+                        self.signature_catalog.table[
+                            'signature_id'] == signature_id] = 1
+                else:
+                    self.signature_catalog.table.selected[
+                        self.signature_catalog.table[
+                            'signature_id'] == signature_id] = 0
+                reload = True
+            # macroclass item
+            elif macroclass_id is not False:
+                # get old value from table
+                old_value = macroclass_id
+                try:
+                    value = int(value)
+                except Exception as err:
+                    cfg.log_exception(err)
+                    item.setData(column, old_value)
+                    value = old_value
+                if old_value != value:
+                    if value < 0:
+                        item.setData(column, old_value)
+                        value = old_value
+                    # add macroclass in dictionary
+                    if value not in self.signature_catalog.macroclasses:
+                        self.signature_catalog.macroclasses[value] = (
+                            'macroclass'
+                        )
+                        macroclass_color = cfg.rs.shared_tools.random_color()
+                        self.signature_catalog.macroclasses_color_string[
+                            value] = macroclass_color
+                    # change signature macroclass
+                    self.signature_catalog.table.macroclass_id[
+                        self.signature_catalog.table[
+                            'macroclass_id'] == old_value] = value
+                    # check if isolated macroclass
+                    check_id = self.signature_catalog.table.macroclass_id[
+                        self.signature_catalog.table[
+                            'macroclass_id'] == old_value]
+                    if len(check_id) == 0:
+                        try:
+                            del self.signature_catalog.macroclasses[
+                                old_value]
+                            del self.macroclass_dock_tree[old_value]
+                            cat = self.signature_catalog
+                            del cat.macroclasses_color_string[old_value]
+                        except Exception as err:
+                            cfg.log_exception(err)
+                    # set macroclass in geometry
+                    expression = '"%s" = \'%s\'' % (
+                        'macroclass_id', old_value
+                    )
+                    self.edit_vector(
+                        expression=expression, field_name='macroclass_id',
+                        value=value
+                    )
+                reload = True
+            else:
+                reload = True
+        # class column
+        elif column == 1:
+            # signature item
+            if signature_id is not False:
+                # get old value from table
+                old_value = self.signature_catalog.table[
+                    self.signature_catalog.table[
+                        'signature_id'] == signature_id].class_id[0]
+                try:
+                    value = int(value)
+                except Exception as err:
+                    cfg.log_exception(err)
+                    item.setData(column, old_value)
+                    value = old_value
+                if old_value != value:
+                    if value < 0:
+                        item.setData(column, old_value)
+                    else:
+                        # set class in table
+                        self.signature_catalog.table.class_id[
+                            self.signature_catalog.table[
+                                'signature_id'] == signature_id] = value
+                        # set class in geometry
+                        expression = '"%s" = \'%s\'' % (
+                            cfg.rs.configurations.uid_field_name, signature_id
+                        )
+                        self.edit_vector(
+                            expression=expression, field_name='class_id',
+                            value=value
+                        )
+                # set selected in table
+                checked = item.checkState(0)
+                if checked == 2:
+                    self.signature_catalog.table.selected[
+                        self.signature_catalog.table[
+                            'signature_id'] == signature_id] = 1
+                else:
+                    self.signature_catalog.table.selected[
+                        self.signature_catalog.table[
+                            'signature_id'] == signature_id] = 0
+                reload = True
+        # info column
+        elif column == 2:
+            # signature item
+            if signature_id is not False:
+                # set class in table
+                self.signature_catalog.table.class_name[
+                    self.signature_catalog.table[
+                        'signature_id'] == signature_id] = str(value)
+            # macroclass item
+            elif macroclass_id is not False:
+                self.signature_catalog.macroclasses[
+                    macroclass_id] = str(value)
+        # type column
+        elif column == 3:
+            item.setData(column, '')
+        # color column
+        elif column == 4:
+            item.setData(column, '')
+            table.clearSelection()
+        table.setSortingEnabled(True)
+        table.blockSignals(False)
+        if reload:
+            self.roi_signature_table_tree()
+        else:
+            # info completer
+            macroclass_info = self.signature_catalog.macroclasses.values()
+            macroclass_info_completer(macroclass_info)
+
+    # signature table double click
+    def signature_tree_double_click(self, item, column):
+        table = cfg.dock_class_simpl_dlg.ui.signature_list_treeWidget
+        table.setSortingEnabled(False)
+        table.blockSignals(True)
+        reload = False
+        # items
+        try:
+            signature_id = list(self.class_dock_tree.keys())[
+                list(self.class_dock_tree.values()).index(item)]
+            macroclass_id = False
+        except Exception as err:
+            cfg.log_exception(err)
+            macroclass_id = list(self.macroclass_dock_tree.keys())[
+                list(self.macroclass_dock_tree.values()).index(item)]
+            signature_id = False
+        cfg.logger.log.debug(
+            'signature_id: %s; macroclass_id: %s'
+            % (str(signature_id), str(macroclass_id))
+        )
+        if column == 0 or column == 1 or column == 2 or column == 3:
+            if macroclass_id is not False:
+                item.setExpanded(not item.isExpanded())
+            elif column == 2:
+                expression = '"%s" = \'%s\' or ' % (
+                    cfg.rs.configurations.uid_field_name, signature_id
+                )
+                expression = expression[:-4]
+                cfg.logger.log.debug(
+                    'zoom to expression: %s' % (str(expression))
+                    )
+                zoom_to_roi_polygons(expression)
+        # color column
+        elif column == 4:
+            if macroclass_id is not False:
+                color = cfg.util_qt.select_color()
+                if color is not None:
+                    self.signature_catalog.macroclasses_color_string[
+                        macroclass_id] = color.toRgb().name()
+                    reload = True
+        table.setSortingEnabled(True)
+        table.blockSignals(False)
+        if reload:
+            self.roi_signature_table_tree()
