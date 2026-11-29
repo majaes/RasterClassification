@@ -689,9 +689,41 @@ def create_preview(preview_point, classification_confidence=None):
             level=Qgis.MessageLevel.Warning, duration=4
         )
         return False
+    # the active band set must hold bands; otherwise use the first one that does
+    number = cfg.project_registry[cfg.reg_active_bandset_number]
+    current = cfg.bandset_catalog.get_bandset_by_number(number)
+    if current is None or current.get_band_count() == 0:
+        for other in range(1, cfg.bandset_catalog.get_bandset_count() + 1):
+            candidate = cfg.bandset_catalog.get_bandset_by_number(other)
+            if candidate is not None and candidate.get_band_count() > 0:
+                cfg.project_registry[cfg.reg_active_bandset_number] = other
+                break
+        else:
+            cfg.iface.messageBar().pushMessage(
+                'Raster Classification',
+                tr('Add bands to the band set first (Open file or '
+                   'Add layer).'),
+                level=Qgis.MessageLevel.Warning, duration=6
+            )
+            return False
     point = cfg.utils.check_point_in_image(point=preview_point)
     if point is False:
-        cfg.mx.msg_war_3()
+        try:
+            band = cfg.bandset_catalog.get_bandset_by_number(
+                cfg.project_registry[cfg.reg_active_bandset_number]).bands[0]
+            cfg.logger.log.error(
+                'preview point %s, band extent %s %s %s %s, crs %s' % (
+                    preview_point, band.left, band.bottom, band.right,
+                    band.top, str(band.crs)[:60]))
+        except Exception as err:
+            cfg.logger.log.error(str(err))
+        cfg.iface.messageBar().pushMessage(
+            'Raster Classification',
+            tr('The clicked point is outside the first band of the band '
+               'set, or its coordinates could not be converted. Click on '
+               'the image.'),
+            level=Qgis.MessageLevel.Warning, duration=6
+        )
         return False
     cfg.preview_point = point
     # the algorithm is the one chosen in the Algorithm list of the panel
