@@ -31,7 +31,6 @@ from .composition_custom import (
     show_custom, hide_custom_widgets
 )
 from .composition_apply import apply_composite, apply_default
-from .composition_export import export_composition_native
 
 __all__ = [
     'ROLES',
@@ -63,7 +62,6 @@ __all__ = [
     'hide_custom_widgets',
     'apply_composite',
     'apply_default',
-    'export_composition_native',
     'PresetCombo',
     'preset_selected',
     'retranslate',

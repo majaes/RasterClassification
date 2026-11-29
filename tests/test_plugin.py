@@ -175,36 +175,6 @@ class TreeItemTests(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
-class CompositionVrtTests(unittest.TestCase):
-    """ The export of the composition offers only its three bands. """
-
-    def test_vrt_with_the_three_bands_named(self):
-        import importlib
-        from osgeo import gdal
-        export = importlib.import_module(
-            NAME + '.interface.composition_export')
-        folder = tempfile.mkdtemp()
-        path = os.path.join(folder, 'four.tif')
-        dataset = gdal.GetDriverByName('GTiff').Create(
-            path, 6, 4, 4, gdal.GDT_UInt16)
-        dataset.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
-        dataset.SetProjection('EPSG:32632')
-        for band in range(4):
-            dataset.GetRasterBand(band + 1).Fill(10 * (band + 1))
-        dataset = None
-        vrt = os.path.join(folder, 'three.vrt')
-        export.build_composition_vrt(
-            path, [4, 2, 1], ['b1', 'b2', 'b3', 'b4'], vrt)
-        result = gdal.Open(vrt)
-        self.assertEqual(result.RasterCount, 3)
-        self.assertEqual(
-            [result.GetRasterBand(i + 1).GetDescription() for i in range(3)],
-            ['b4', 'b2', 'b1'])
-        self.assertEqual(
-            [int(result.GetRasterBand(i + 1).ReadAsArray()[0, 0])
-             for i in range(3)], [40, 20, 10])
-
-
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])

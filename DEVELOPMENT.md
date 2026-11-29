@@ -7,7 +7,7 @@
 | `raster_classification.py` | plugin entry point (`classFactory` is in `__init__.py`) |
 | `core/` | configuration, messages, Qt and QGIS helpers (`utils.py` re-exports `utils_system.py`, `utils_files.py`, `utils_qgis_ui.py`, `utils_point.py`, `utils_composite.py`) |
 | `plugin_parts/` | the long start-up, panel, signal-connection, settings, project and unload code of the plugin class, split by theme (`raster_classification.py` only keeps the class and the library loading) |
-| `interface/` | one module per tool of the panel (band set, classification, download...), the ROI and training-file code in `scp_dock.py` (names re-exported) and `scp_roi.py`, `scp_training_layer.py`, `scp_training_input.py`, `scp_signatures.py`, `scp_menus.py`, `scp_common.py`, the band set code in `bandset_tab.py` (names re-exported) and `bandset_table.py`, `bandset_wavelength.py`, `bandset_files.py`, `bandset_edit.py`, the classification code in `classification_tab.py` (names re-exported) and `classification_run.py`, `classification_options.py`, `classification_preview.py`, `classification_actions.py`, `classification_script.py`, plus `composition_presets.py` (names re-exported from `composition_data/bands/index/custom/apply/export.py`) and the download code in `download_products_tab.py` (re-exports `download_login/area/search/table/preview.py`) (predefined compositions and indices) and `satellite_detection.py` |
+| `interface/` | one module per tool of the panel (band set, classification, download...), the ROI and training-file code in `scp_dock.py` (names re-exported) and `scp_roi.py`, `scp_training_layer.py`, `scp_training_input.py`, `scp_signatures.py`, `scp_menus.py`, `scp_common.py`, the band set code in `bandset_tab.py` (names re-exported) and `bandset_table.py`, `bandset_wavelength.py`, `bandset_files.py`, `bandset_edit.py`, the classification code in `classification_tab.py` (names re-exported) and `classification_run.py`, `classification_options.py`, `classification_preview.py`, `classification_actions.py`, `classification_script.py`, plus `composition_presets.py` (names re-exported from `composition_data/bands/index/custom/apply.py`) and the download code in `download_products_tab.py` (re-exports `download_login/area/search/table/preview.py`) (predefined compositions and indices) and `satellite_detection.py` |
 | `ui/` | Qt Designer files (`.ui`) and the generated Python (the main window `ui_raster_classification.py` is split in `ui_raster_classification_part1..5.py` and `_retranslate.py`); the panel tabs are built in `raster_classification_dialog.py` |
 | `spectral_signature/`, `map_pointers/` | signature plots (`spectral_signature_plot.py` with the mixins `plot_*.py`) and map tools |
 | `lib/rc_remotior_sensus/` | bundled processing library (Remotior Sensus 0.8.0, renamed so that it cannot clash with another copy; the changes are listed in its `README_BUNDLED.txt`) |
@@ -45,7 +45,7 @@ them by hand, a pyuic regeneration would overwrite the split.
 
 ## Tests
 
-The checks in `tests/` (translations, satellite detection, multiband band sets, export window values) run with the Python of QGIS, from the folder that contains `RasterClassification`:
+The checks in `tests/` (translations, satellite detection, multiband band sets) run with the Python of QGIS, from the folder that contains `RasterClassification`:
 
 ```
 python-qgis-ltr.bat -m unittest discover -s RasterClassification/tests -v

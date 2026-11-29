@@ -179,12 +179,6 @@ class DockClassSimplifiedDialog(DockLayoutsMixin, QDockWidget):
                 tabs.setTabText(index, tr(names[index]))
             tabs.tabBar().setToolTip('')
             ui.label_composition.setText(tr('Composition'))
-            button = getattr(ui, 'export_composition_button', None)
-            if button is not None:
-                button.setText(tr('Export'))
-                button.setToolTip(tr(
-                    'Save the displayed composition with the export window '
-                    'of QGIS (mode Image: the colours as displayed)'))
             ui.label_150.setText(tr('Satellite'))
             ui.box_file.setTitle(tr('Training file'))
             ui.box_class.setTitle(tr('Class'))
