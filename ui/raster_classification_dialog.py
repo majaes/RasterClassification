@@ -190,12 +190,13 @@ class DockClassSimplifiedDialog(QDockWidget):
         side = QVBoxLayout()
         side.addWidget(ui.toolButton_input_raster)
         side.addWidget(ui.add_loaded_bands_pushButton)
-        side.addSpacing(10)
+        # the buttons on the bands are at the bottom of the column, apart
+        # from the buttons that load the bands
+        side.addStretch(1)
         side.addWidget(ui.move_up_toolButton)
         side.addWidget(ui.move_down_toolButton)
         side.addWidget(ui.remove_toolButton)
         side.addWidget(ui.clear_bandset_toolButton)
-        side.addStretch(1)
         middle.addLayout(side, 0)
         inner.addLayout(middle, 1)
         # group 2: satellite and composition (the plugin adds the list and
