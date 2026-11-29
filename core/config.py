@@ -166,28 +166,28 @@ project_registry[reg_bandset_count] = 1
 project_registry_default = project_registry.copy()
 
 """ bandset registry standard """
-reg_bandset = 'SemiAutomaticClassification_Plugin/scp_bandset_'
+reg_bandset = 'RasterClassification/scp_bandset_'
 
 """ QGIS registry keys """
 qgis_registry = {}
 # first installation
-reg_first_install = 'SemiAutomaticClassification_Plugin/first_install_9'
+reg_first_install = 'RasterClassification/first_install_9'
 # log setting
-reg_log_key = 'SemiAutomaticClassification_Plugin/log_setting'
+reg_log_key = 'RasterClassification/log_setting'
 qgis_registry[reg_log_key] = 0
 # simplified interface
-reg_simplified = 'SemiAutomaticClassification_Plugin/simplified'
+reg_simplified = 'RasterClassification/simplified'
 qgis_registry[reg_simplified] = 2
 # sound
-reg_sound = 'SemiAutomaticClassification_Plugin/use_sound'
+reg_sound = 'RasterClassification/use_sound'
 qgis_registry[reg_sound] = 2
 # registry key for temporary directory
-reg_temp_dir = 'SemiAutomaticClassification_Plugin/temp_dir'
+reg_temp_dir = 'RasterClassification/temp_dir'
 # registry key for RAM value setting
-reg_ram_value = 'SemiAutomaticClassification_Plugin/ram_value'
+reg_ram_value = 'RasterClassification/ram_value'
 qgis_registry[reg_ram_value] = 512
 # registry key for CPU threads value setting
-reg_threads_value = 'SemiAutomaticClassification_Plugin/threads_value'
+reg_threads_value = 'RasterClassification/threads_value'
 qgis_registry[reg_threads_value] = 2
 reg_earthdata_user = 'RasterClassification/earthdata_user'
 qgis_registry[reg_earthdata_user] = ''
