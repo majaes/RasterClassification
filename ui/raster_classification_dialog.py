@@ -183,15 +183,8 @@ class DockClassSimplifiedDialog(DockLayoutsMixin, QDockWidget):
             if button is not None:
                 button.setText(tr('Export'))
                 button.setToolTip(tr(
-                    '3 bands: the displayed composition with the export '
-                    'window of QGIS. All bands: the whole band set with the '
-                    'original values'))
-                menu = getattr(ui, 'export_menu', None)
-                if menu is not None:
-                    for action, label in zip(
-                            menu.actions(),
-                            ('Export 3 bands', 'Export all bands')):
-                        action.setText(tr(label))
+                    'Save the displayed composition with the export window '
+                    'of QGIS (mode Image: the colours as displayed)'))
             ui.label_150.setText(tr('Satellite'))
             ui.box_file.setTitle(tr('Training file'))
             ui.box_class.setTitle(tr('Class'))

@@ -24,7 +24,7 @@
 # connection of the signals of the widgets (connect_gui)
 
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QPushButton, QMenu
+from qgis.PyQt.QtWidgets import QPushButton
 
 from ..__init__ import version as semiautomatic_class_version
 from ..core import config as cfg
@@ -166,15 +166,10 @@ def add_composition_widgets():
         'raster_classification_export.svg'))
     export_button.setText('Export')
     export_button.setToolTip(
-        '3 bands: the displayed composition with the export window of '
-        'QGIS. All bands: the whole band set with the original values')
-    export_menu = QMenu(export_button)
-    export_menu.addAction('Export 3 bands',
-                          cfg.composition_presets.export_composition_native)
-    export_menu.addAction('Export all bands',
-                          cfg.composition_presets.export_all_bands)
-    export_button.setMenu(export_menu)
-    cfg.dock_class_simpl_dlg.ui.export_menu = export_menu
+        'Save the displayed composition with the export window of QGIS '
+        '(mode Image: the colours as displayed)')
+    export_button.clicked.connect(
+        cfg.composition_presets.export_composition_native)
     cfg.dock_class_simpl_dlg.ui.horizontalLayout.addWidget(export_button, 0)
     cfg.dock_class_simpl_dlg.ui.export_composition_button = export_button
     # custom composition: one list of bands for each of R, G and B

@@ -175,60 +175,6 @@ class TreeItemTests(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
-class ExportedLayerStyleTests(unittest.TestCase):
-    """ The exported bands are shown like the composition they come from. """
-
-    def test_bands_of_the_composition_and_stretch(self):
-        import importlib
-        from osgeo import gdal
-        from qgis.core import QgsRasterLayer
-        get_app()
-        cfg = importlib.import_module(NAME + '.core.config')
-        export = importlib.import_module(
-            NAME + '.interface.composition_export')
-        folder = tempfile.mkdtemp()
-        path = os.path.join(folder, 'five.tif')
-        dataset = gdal.GetDriverByName('GTiff').Create(
-            path, 10, 10, 4, gdal.GDT_UInt16)
-        dataset.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
-        dataset.SetProjection('EPSG:32632')
-        for band in range(4):
-            dataset.GetRasterBand(band + 1).Fill(10 * (band + 1))
-        dataset = None
-        calls = []
-
-        class Util:
-            @staticmethod
-            def set_raster_contrast_enhancement(layer, contrast):
-                calls.append(contrast)
-
-        cfg.util_qgis = Util
-        try:
-            # the composition (8, 7, 3) with a file that keeps the bands
-            # [3, 8, 1, 7] in this order: 8 is the 2nd, 7 the 4th, 3 the 1st
-            layer = QgsRasterLayer(path, 'x')
-            self.assertTrue(layer.isValid())
-            self.assertTrue(export.style_exported_layer(
-                layer, (8, 7, 3), [3, 8, 1, 7]))
-            renderer = layer.renderer()
-            self.assertEqual((renderer.redBand(), renderer.greenBand(),
-                              renderer.blueBand()), (2, 4, 1))
-            self.assertEqual(len(calls), 1)
-            # a band of the composition is not in the file: the default
-            # bands are kept, the stretch is applied
-            layer = QgsRasterLayer(path, 'y')
-            renderer = layer.renderer()
-            default = (renderer.redBand(), renderer.greenBand(),
-                       renderer.blueBand())
-            export.style_exported_layer(layer, (8, 7, 3), [1, 2, 3, 4])
-            renderer = layer.renderer()
-            self.assertEqual((renderer.redBand(), renderer.greenBand(),
-                              renderer.blueBand()), default)
-            self.assertEqual(len(calls), 2)
-        finally:
-            cfg.util_qgis = None
-
-
 class CompositionVrtTests(unittest.TestCase):
     """ The export of the composition offers only its three bands. """
 
@@ -292,17 +238,6 @@ class MultibandBandsetTests(unittest.TestCase):
             bandset = catalog.get(1)
             self.assertEqual(bandset.get_band_count(), 3)
             self.assertEqual(bandset.bands['raster_band'].tolist(), [1, 2, 3])
-            virtual = catalog.create_virtual_raster(bandset_number=1)
-            dialog_module = __import__(NAME + '.ui.export_dialog',
-                                       fromlist=['x'])
-            dialog = dialog_module.ExportBandsDialog(
-                virtual, ['a', 'b', 'c'], None, nodata=0, directory=folder)
-            dialog.path_edit.setText(os.path.join(folder, 'out'))
-            values = dialog.values()
-            self.assertEqual(values['bands'], [1, 2, 3])
-            self.assertEqual(values['resolution'], (10.0, 10.0))
-            self.assertFalse(values['reproject'])
-            self.assertTrue(values['path'].endswith('out.tif'))
         finally:
             session.close()
 
