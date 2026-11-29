@@ -46,6 +46,34 @@ def wrap_texts(widgets, width=30):
 def build(ui):
     """ Build the new page from the widgets of the main window ui; return
     (scroll area, list of group boxes with their title text). """
+    widgets = _detach_widgets(ui)
+    w = widgets
+
+    page = QWidget()
+    root = QVBoxLayout(page)
+    root.setSpacing(8)
+    root.setContentsMargins(4, 4, 4, 4)
+
+    # ---- 1. source and search area
+    box_search, grid = _search_box(page, w)
+    _search_style(w, grid)
+    root.addWidget(box_search)
+
+    # ---- 2. products found
+    box_results = _results_box(page, w)
+    root.addWidget(box_results, 1)
+
+    # ---- 3. bands and download
+    box_download, wrapped = _download_box(page, w)
+    root.addWidget(box_download)
+
+    scroll = _scroll_area(page, wrapped)
+    _show_widgets(widgets)
+    return scroll, (box_search, box_results, box_download)
+
+
+def _detach_widgets(ui):
+    """ Take the widgets of the page out of their old layouts. """
     names_search = (
         'label_114', 'landsat_satellite_combo', 'label_107', 'UX_lineEdit_3',
         'UY_lineEdit_3', 'selectUL_toolButton_3', 'label_105', 'LX_lineEdit_3',
@@ -75,14 +103,11 @@ def build(ui):
     for name in ('label_103', 'label_100', 'label_258'):
         getattr(ui, name).setVisible(False)
     ui.tabWidget_3.setVisible(False)
-    w = widgets
+    return widgets
 
-    page = QWidget()
-    root = QVBoxLayout(page)
-    root.setSpacing(8)
-    root.setContentsMargins(4, 4, 4, 4)
 
-    # ---- 1. source and search area
+def _search_box(page, w):
+    """ Source and search area: the grid of the fields. """
     box_search = CollapsibleBox(parent=page)
     grid = QGridLayout(box_search.body)
     grid.setHorizontalSpacing(6)
@@ -110,6 +135,11 @@ def build(ui):
     find.addWidget(w['label_35'])
     find.addWidget(w['find_images_toolButton'])
     grid.addLayout(find, 5, 3)
+    return box_search, grid
+
+
+def _search_style(w, grid):
+    """ Word wrap, stretch and size policies of the search area. """
     for name in ('label_114', 'label_107', 'label_105', 'label_111',
                  'label_110', 'label_113', 'label_194', 'label_112',
                  'label_35'):
@@ -126,9 +156,10 @@ def build(ui):
     # the OpenStreetMap button and its attribution are not part of the panel
     for name in ('toolButton_OSM', 'label_205', 'label_206'):
         w[name].setVisible(False)
-    root.addWidget(box_search)
 
-    # ---- 2. products found
+
+def _results_box(page, w):
+    """ Products found: filter, table and tool buttons. """
     box_results = CollapsibleBox(parent=page, stretch=True)
     vbox = QVBoxLayout(box_results.body)
     vbox.addWidget(w['products_filter_lineEdit'])
@@ -144,9 +175,11 @@ def build(ui):
         tools.addWidget(w[name])
     tools.addStretch(1)
     vbox.addLayout(tools)
-    root.addWidget(box_results, 1)
+    return box_results
 
-    # ---- 3. bands and download
+
+def _download_box(page, w):
+    """ Bands and download; return (box, check boxes to wrap). """
     box_download = CollapsibleBox(parent=page)
     grid_d = QGridLayout(box_download.body)
     grid_d.addWidget(w['label_3'], 0, 0, 1, 4)
@@ -171,8 +204,10 @@ def build(ui):
     buttons.addWidget(w['export_links_Button'])
     buttons.addWidget(w['download_images_Button'])
     grid_d.addLayout(buttons, 7, 0, 1, 4)
-    root.addWidget(box_download)
+    return box_download, wrapped
 
+
+def _scroll_area(page, wrapped):
     scroll = QScrollArea()
     # the long texts of the options are shown on several lines
     scroll.wrapped = wrapped
@@ -180,7 +215,10 @@ def build(ui):
     scroll.setWidgetResizable(True)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
     scroll.setWidget(page)
+    return scroll
+
+
+def _show_widgets(widgets):
     hidden = ('toolButton_OSM', 'label_205', 'label_206')
     for name, widget in widgets.items():
         widget.setVisible(name not in hidden)
-    return scroll, (box_search, box_results, box_download)

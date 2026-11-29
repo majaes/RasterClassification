@@ -126,6 +126,12 @@ def connect_signature_io():
 def connect_classification():
     """ Classification tab. """
     """ Classification """
+    _connect_classification_parameters()
+    _connect_classification_options()
+    _connect_classification_actions()
+
+
+def _connect_classification_parameters():
     cfg.dialog.ui.toolBox_classification.currentChanged.connect(
         cfg.classification.changed_tab
     )
@@ -168,6 +174,9 @@ def connect_classification():
     cfg.dialog.ui.number_trees_SpinBox.valueChanged.connect(
         cfg.classification.reset_preview
     )
+
+
+def _connect_classification_options():
     cfg.dialog.ui.min_split_SpinBox.valueChanged.connect(
         cfg.classification.reset_preview
     )
@@ -210,6 +219,9 @@ def connect_classification():
     cfg.dialog.ui.ovr_checkBox.stateChanged.connect(
         cfg.classification.reset_preview
     )
+
+
+def _connect_classification_actions():
     cfg.dialog.ui.macroclass_radioButton.toggled.connect(
         cfg.classification.macroclass_radio
     )

@@ -48,6 +48,25 @@ class PlotDrawMixin:
             y_min, y_max = self.ax.get_ylim()
         else:
             x_min = x_max = y_min = y_max = None
+        if self._plot_remove_previous() is False:
+            return None
+        cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
+        self._plot_set_labels()
+        plot_legend, plot_legend_name, wavelengths_list = (
+            self._plot_selected_signatures()
+        )
+        wavelengths_list = self._plot_wavelength_limits(wavelengths_list)
+        self._plot_legend_and_ticks(
+            plot_legend, plot_legend_name, wavelengths_list
+        )
+        self._plot_apply_limits(x_min, x_max, y_min, y_max)
+        # Draw the plot
+        cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
+        if self.check_limits is False:
+            self.fit_plot_to_axes()
+
+    # remove filled areas and lines of the previous plot
+    def _plot_remove_previous(self):
         try:
             for i in self.filled_plots:
                 i.remove()
@@ -58,7 +77,7 @@ class PlotDrawMixin:
             lines = len(self.ax.lines)
         except Exception as err:
             cfg.log_exception(err)
-            return None
+            return False
         if lines > 0:
             # compatibility with matplotlib < 3.7
             try:
@@ -68,7 +87,10 @@ class PlotDrawMixin:
                 cfg.log_exception(err)
                 for i in reversed(list(self.ax.lines)):
                     i.remove()
-        cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
+        return True
+
+    # set axes labels
+    def _plot_set_labels(self):
         # Set labels
         self.ax.set_xlabel(
             QApplication.translate(
@@ -80,6 +102,9 @@ class PlotDrawMixin:
                 'semiautomaticclassificationplugin', 'Values'
             )
         )
+
+    # add plots of the selected signatures
+    def _plot_selected_signatures(self):
         # Add plots and legend
         plot_legend = []
         plot_legend_name = []
@@ -91,66 +116,86 @@ class PlotDrawMixin:
                 signature_id=signature_id
             )
             if signature.selected == 1:
-                name = '%s#%s; %s#%s' % (
-                    signature.macroclass_id, signature.macroclass_name,
-                    signature.class_id, signature.class_name
+                self._plot_one_signature(
+                    signature, plot_legend, plot_legend_name,
+                    wavelengths_list
                 )
-                values = signature.value
-                standard_deviations = signature.standard_deviation
-                wavelengths = signature.wavelength
-                if type(wavelengths) is list:
-                    wavelengths_list.extend(wavelengths)
-                else:
-                    wavelengths_list.extend(wavelengths.tolist())
-                color = signature.color
-                pixel_count = signature.pixel_count
-                try:
-                    values = ast.literal_eval(str(values).replace('nan', '0'))
-                except Exception as err:
-                    cfg.log_exception(err)
-                try:
-                    standard_deviations = ast.literal_eval(
-                        str(standard_deviations).replace('nan', '0')
-                    )
-                except Exception as err:
-                    cfg.log_exception(err)
-                if sum(standard_deviations) != 0:
-                    mean_plus = [
-                        v + s for v, s in zip(values, standard_deviations)
-                    ]
-                    mean_minus = [
-                        v - s for v, s in zip(values, standard_deviations)
-                    ]
-                    minimum_value = min(mean_minus)
-                    maximum_value = max(mean_plus)
-                    sigma_check = True
-                else:
-                    minimum_value = min(values)
-                    maximum_value = max(values)
-                    mean_minus = mean_plus = None
-                    sigma_check = False
-                if minimum_value < self.y_minimum_value:
-                    self.y_minimum_value = minimum_value
-                if maximum_value > self.y_maximum_value:
-                    self.y_maximum_value = maximum_value
-                # plot
-                plot, = self.ax.plot(wavelengths, values, color)
-                if self.sigma_check is True and sigma_check is True:
-                    # fill plot
-                    self.filled_plots.append(
-                        self.ax.fill_between(
-                            wavelengths, mean_minus, mean_plus, color=color,
-                            alpha=0.2
-                        )
-                    )
-                # add plot to legend
-                plot_legend.append(plot)
-                plot_legend_name.append(name[:self.legend_max_chars])
-                # signature values
-                self.signature_details(
-                    name, values, standard_deviations, wavelengths, color,
-                    pixel_count
+        return plot_legend, plot_legend_name, wavelengths_list
+
+    # plot one signature
+    def _plot_one_signature(
+            self, signature, plot_legend, plot_legend_name, wavelengths_list
+    ):
+        name = '%s#%s; %s#%s' % (
+            signature.macroclass_id, signature.macroclass_name,
+            signature.class_id, signature.class_name
+        )
+        values = signature.value
+        standard_deviations = signature.standard_deviation
+        wavelengths = signature.wavelength
+        if type(wavelengths) is list:
+            wavelengths_list.extend(wavelengths)
+        else:
+            wavelengths_list.extend(wavelengths.tolist())
+        color = signature.color
+        pixel_count = signature.pixel_count
+        try:
+            values = ast.literal_eval(str(values).replace('nan', '0'))
+        except Exception as err:
+            cfg.log_exception(err)
+        try:
+            standard_deviations = ast.literal_eval(
+                str(standard_deviations).replace('nan', '0')
+            )
+        except Exception as err:
+            cfg.log_exception(err)
+        mean_minus, mean_plus, sigma_check = self._plot_value_range(
+            values, standard_deviations
+        )
+        # plot
+        plot, = self.ax.plot(wavelengths, values, color)
+        if self.sigma_check is True and sigma_check is True:
+            # fill plot
+            self.filled_plots.append(
+                self.ax.fill_between(
+                    wavelengths, mean_minus, mean_plus, color=color,
+                    alpha=0.2
                 )
+            )
+        # add plot to legend
+        plot_legend.append(plot)
+        plot_legend_name.append(name[:self.legend_max_chars])
+        # signature values
+        self.signature_details(
+            name, values, standard_deviations, wavelengths, color,
+            pixel_count
+        )
+
+    # update the value limits with the values of a signature
+    def _plot_value_range(self, values, standard_deviations):
+        if sum(standard_deviations) != 0:
+            mean_plus = [
+                v + s for v, s in zip(values, standard_deviations)
+            ]
+            mean_minus = [
+                v - s for v, s in zip(values, standard_deviations)
+            ]
+            minimum_value = min(mean_minus)
+            maximum_value = max(mean_plus)
+            sigma_check = True
+        else:
+            minimum_value = min(values)
+            maximum_value = max(values)
+            mean_minus = mean_plus = None
+            sigma_check = False
+        if minimum_value < self.y_minimum_value:
+            self.y_minimum_value = minimum_value
+        if maximum_value > self.y_maximum_value:
+            self.y_maximum_value = maximum_value
+        return mean_minus, mean_plus, sigma_check
+
+    # update the wavelength limits and add band lines
+    def _plot_wavelength_limits(self, wavelengths_list):
         wavelengths_list = list(set(wavelengths_list))
         if len(wavelengths_list) > 0:
             x_minimum_value = min(wavelengths_list)
@@ -165,6 +210,12 @@ class PlotDrawMixin:
         if cfg.spectral_plot_dlg.ui.band_lines_checkBox.isChecked():
             for wave in wavelengths_list:
                 self.ax.axvline(wave, color='black', linestyle='dashed')
+        return wavelengths_list
+
+    # place legend and set ticks
+    def _plot_legend_and_ticks(
+            self, plot_legend, plot_legend_name, wavelengths_list
+    ):
         # place legend
         # matplotlib API Changes for 3.1.1
         try:
@@ -182,6 +233,9 @@ class PlotDrawMixin:
         if MaxNLocator is not None:
             self.ax.xaxis.set_major_locator(MaxNLocator(7))
             self.ax.yaxis.set_major_locator(MaxNLocator(5))
+
+    # set axes limits
+    def _plot_apply_limits(self, x_min, x_max, y_min, y_max):
         try:
             if self.first_plot is True:
                 self.first_plot = False
@@ -192,10 +246,6 @@ class PlotDrawMixin:
                 self.ax.set_ylim(y_min, y_max)
         except Exception as err:
             cfg.log_exception(err)
-        # Draw the plot
-        cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
-        if self.check_limits is False:
-            self.fit_plot_to_axes()
 
     # signature details
     # noinspection PyTypeChecker

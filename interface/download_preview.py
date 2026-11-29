@@ -115,8 +115,8 @@ def table_click():
 """ Additional functions """
 
 
-# display granule preview
-def display_sentinel2(row, preview=False):
+# proxy settings
+def _proxy_settings():
     proxy_host = None
     proxy_port = None
     proxy_user = None
@@ -131,6 +131,83 @@ def display_sentinel2(row, preview=False):
         else:
             proxy_host = cfg.proxy_host
             proxy_port = cfg.proxy_port
+    return proxy_host, proxy_port, proxy_user, proxy_password
+
+
+# georeference the downloaded preview and add it to the project
+def _georef_preview(table, row, image_output, image_name):
+    min_lat = str(table.item(row, 7).text())
+    min_lon = str(table.item(row, 8).text())
+    max_lat = str(table.item(row, 9).text())
+    max_lon = str(table.item(row, 10).text())
+    onthefly_georef_image(
+        image_output, '%s.vrt' % image_output, min_lon, max_lon,
+        min_lat, max_lat
+    )
+    if cfg.utils.check_file('%s.vrt' % image_output):
+        cfg.util_qgis.add_raster_layer(
+            '%s.vrt' % image_output, image_name
+        )
+
+
+# preview from google storage
+def _preview_google_storage(
+        table, row, url, image_output, image_name, preview,
+        proxy_host, proxy_port, proxy_user, proxy_password
+):
+    check = cfg.rs.configurations.multiprocess.multi_download_file(
+        url_list=[url], output_path_list=[image_output], timeout=2,
+        proxy_host=proxy_host, proxy_port=proxy_port,
+        proxy_user=proxy_user, proxy_password=proxy_password
+    )
+    if check is not False:
+        if preview:
+            preview_in_label(image_output)
+            return image_output
+        _georef_preview(table, row, image_output, image_name)
+    return None
+
+
+# preview from copernicus
+def _preview_copernicus(
+        table, row, url, image_output, image_name, preview,
+        proxy_host, proxy_port, proxy_user, proxy_password
+):
+    copernicus_user = cfg.dialog.ui.user_copernicus_lineEdit.text()
+    if len(copernicus_user) == 0:
+        copernicus_user = None
+    copernicus_password = (
+        cfg.dialog.ui.password_copernicus_lineEdit.text()
+    )
+    if len(copernicus_password) == 0:
+        copernicus_password = None
+    (access_token,
+     session_state) = cfg.rs.download_products.get_copernicus_token(
+        user=copernicus_user, password=copernicus_password
+    )
+    check = cfg.rs.configurations.multiprocess.multi_download_file(
+        url_list=[url], output_path_list=[image_output],
+        access_token=access_token, copernicus=True, timeout=2,
+        proxy_host=proxy_host, proxy_port=proxy_port,
+        proxy_user=proxy_user, proxy_password=proxy_password
+    )
+    if check is not False:
+        if preview:
+            preview_in_label(image_output)
+            return image_output
+        _georef_preview(table, row, image_output, image_name)
+    if access_token is not None:
+        cfg.rs.download_products.delete_copernicus_token(
+            access_token, session_state, proxy_host=proxy_host,
+            proxy_port=proxy_port, proxy_user=proxy_user,
+            proxy_password=proxy_password
+        )
+    return None
+
+
+# display granule preview
+def display_sentinel2(row, preview=False):
+    proxy_host, proxy_port, proxy_user, proxy_password = _proxy_settings()
     table = cfg.dialog.ui.download_images_tableWidget
     image_name = str(table.item(row, 1).text())
     if image_name[0:4] == 'L1C_' or image_name[0:4] == 'L2A_':
@@ -156,68 +233,15 @@ def display_sentinel2(row, preview=False):
             return None
     else:
         if 'storage.googleapis.com' in url:
-            check = cfg.rs.configurations.multiprocess.multi_download_file(
-                url_list=[url], output_path_list=[image_output], timeout=2,
-                proxy_host=proxy_host, proxy_port=proxy_port,
-                proxy_user=proxy_user, proxy_password=proxy_password
+            return _preview_google_storage(
+                table, row, url, image_output, image_name, preview,
+                proxy_host, proxy_port, proxy_user, proxy_password
             )
-            if check is not False:
-                if preview:
-                    preview_in_label(image_output)
-                    return image_output
-                min_lat = str(table.item(row, 7).text())
-                min_lon = str(table.item(row, 8).text())
-                max_lat = str(table.item(row, 9).text())
-                max_lon = str(table.item(row, 10).text())
-                onthefly_georef_image(
-                    image_output, '%s.vrt' % image_output, min_lon, max_lon,
-                    min_lat, max_lat
-                )
-                if cfg.utils.check_file('%s.vrt' % image_output):
-                    cfg.util_qgis.add_raster_layer(
-                        '%s.vrt' % image_output, image_name
-                    )
         elif 'copernicus' in url:
-            copernicus_user = cfg.dialog.ui.user_copernicus_lineEdit.text()
-            if len(copernicus_user) == 0:
-                copernicus_user = None
-            copernicus_password = (
-                cfg.dialog.ui.password_copernicus_lineEdit.text()
+            return _preview_copernicus(
+                table, row, url, image_output, image_name, preview,
+                proxy_host, proxy_port, proxy_user, proxy_password
             )
-            if len(copernicus_password) == 0:
-                copernicus_password = None
-            (access_token,
-             session_state) = cfg.rs.download_products.get_copernicus_token(
-                user=copernicus_user, password=copernicus_password
-            )
-            check = cfg.rs.configurations.multiprocess.multi_download_file(
-                url_list=[url], output_path_list=[image_output],
-                access_token=access_token, copernicus=True, timeout=2,
-                proxy_host=proxy_host, proxy_port=proxy_port,
-                proxy_user=proxy_user, proxy_password=proxy_password
-            )
-            if check is not False:
-                if preview:
-                    preview_in_label(image_output)
-                    return image_output
-                min_lat = str(table.item(row, 7).text())
-                min_lon = str(table.item(row, 8).text())
-                max_lat = str(table.item(row, 9).text())
-                max_lon = str(table.item(row, 10).text())
-                onthefly_georef_image(
-                    image_output, '%s.vrt' % image_output, min_lon, max_lon,
-                    min_lat, max_lat
-                )
-                if cfg.utils.check_file('%s.vrt' % image_output):
-                    cfg.util_qgis.add_raster_layer(
-                        '%s.vrt' % image_output, image_name
-                    )
-            if access_token is not None:
-                cfg.rs.download_products.delete_copernicus_token(
-                    access_token, session_state, proxy_host=proxy_host,
-                    proxy_port=proxy_port, proxy_user=proxy_user,
-                    proxy_password=proxy_password
-                )
         return None
 
 

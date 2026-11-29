@@ -247,109 +247,137 @@ class DockClassSimplifiedDialog(DockLayoutsMixin, QDockWidget):
         classification workflow (ROI & signatures, then classification). """
         try:
             ui = self.ui
-            self._rebuild_bandset_layout()
-            grid = ui.gridLayout_14
-            for frame in (ui.frame_bandset, ui.frame_2, ui.frame_3):
-                grid.removeWidget(frame)
-            # the first tab name replaces the dark title of the band set
-            ui.label_59.setVisible(False)
-            # ROI & signatures and classification belong to the same
-            # processing: they share one tab, one above the other
-            classification_page = QWidget(ui.dockWidgetContents)
-            page_layout = QVBoxLayout(classification_page)
-            page_layout.setContentsMargins(0, 0, 0, 0)
-            page_layout.addWidget(ui.frame_2, 1)
-            box_processing = CollapsibleBox('Processing',
-                                            classification_page,
-                                            collapsible=False)
-            ui.box_processing = box_processing
-            layout_processing = QVBoxLayout(box_processing.body)
-            layout_processing.addWidget(ui.frame_3)
-            ui.frame_3.setFrameShape(QFrame.Shape.NoFrame)
-            ui.label_60.setVisible(False)
-            page_layout.addWidget(box_processing, 0)
-            tabs = QTabWidget(ui.dockWidgetContents)
-            tabs.setObjectName('bandset_roi_tabs')
-            tabs.addTab(self._scroll_page(ui.frame_bandset),
-                        'Color composition')
-            tabs.addTab(self._scroll_page(classification_page),
-                        'SV Classification')
-            grid.addWidget(tabs, 2, 0, 1, 1)
-            grid.setRowStretch(2, 1)
-            ui.bandset_roi_tabs = tabs
-            # the tabs share the width of the panel
-            tabs.setUsesScrollButtons(False)
-            tabs.tabBar().setExpanding(True)
-            tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
-            # the RGB= list is replaced by the predefined compositions; it
-            # stays in the panel (hidden) because the plugin still uses it
-            ui.label_61.setVisible(False)
-            # simpler panel: no header (icon, version, manual), no title of
-            # the ROI frame, no Image conversion and Download buttons (the
-            # download is the third tab)
-            for widget in (ui.scp_pushButton, ui.plugin_version_label2,
-                           ui.userguide_toolButton_2, ui.label_48,
-                           ui.image_conversion_toolButton_3,
-                           ui.download_images_toolButton_2):
-                widget.setVisible(False)
-            # the Pointer button draws circles
-            ui.pointerButton.setText('Circle')
-            # the button that creates the class is called Create
-            ui.button_Save_ROI.setText('Create')
-            # Delete Class takes the place of Spectral plot, which moves
-            # under Polygon and Circle
-            grid = ui.gridLayout_4
-            grid.removeWidget(ui.signature_spectral_plot_toolButton)
-            spacer = grid.itemAtPosition(4, 0)
-            if spacer is not None and spacer.spacerItem() is not None:
-                grid.removeItem(spacer)
-            delete_class = QPushButton('Delete Class', ui.frame_2)
-            delete_class.setStyleSheet(
-                ui.delete_Signature_Button.styleSheet())
-            delete_class.setIcon(ui.delete_Signature_Button.icon())
-            delete_class.setIconSize(ui.delete_Signature_Button.iconSize())
-            delete_class.setToolTip(
-                'Delete the selected class with all its ROIs')
-            grid.addWidget(delete_class, 2, 1, 1, 1)
-            ui.delete_class_Button = delete_class
-            grid.addWidget(ui.signature_spectral_plot_toolButton, 4, 0, 1, 1)
-            grid.addItem(QSpacerItem(
-                20, 40, QSizePolicy.Policy.Minimum,
-                QSizePolicy.Policy.Expanding), 5, 0, 1, 1)
+            grid = self._tabs_detach_frames(ui)
+            classification_page = self._tabs_classification_page(ui)
+            self._tabs_add_tabs(ui, grid, classification_page)
+            self._tabs_hide_header(ui)
+            self._tabs_roi_buttons(ui)
             self._rebuild_roi_layout()
             self.retranslate_custom()
             self.apply_theme()
-            # the Preview button switches the preview on and off
-            ui.previewButton.setCheckable(True)
-            ui.previewButton.setToolTip(
-                'Preview: click to switch on, then click on the map; '
-                'click again to switch off')
-            ui.pointerButton.setToolTip(
-                'Circle ROI: left click = center, move, right click = '
-                'radius (adds the circle to the class)')
-            ui.polygonROI_Button.setToolTip(
-                'Polygon ROI: left click = vertex, right click = close '
-                '(adds the polygon to the class)')
-            ui.button_Save_ROI.setToolTip(
-                'Create the class (number and name) that receives the ROIs')
-            ui.rgb_combo.setVisible(False)
-            # progress bars under the Wavelength menu and the Algorithm row
-            ui.bandset_progress = dock_progress.create_bar(ui.frame_bandset)
-            ui.bandset_root_layout.addWidget(ui.bandset_progress)
-            ui.classification_progress = dock_progress.create_bar(
-                ui.frame_3
-            )
-            grid_processing = ui.gridLayout_6
-            for widget in (ui.label_46, ui.alg_combo, ui.previewButton,
-                           ui.button_classification):
-                grid_processing.removeWidget(widget)
-            grid_processing.addWidget(ui.label_46, 1, 0)
-            grid_processing.addWidget(ui.alg_combo, 1, 1, 1, 3)
-            grid_processing.addWidget(ui.previewButton, 2, 0, 1, 2)
-            grid_processing.addWidget(ui.button_classification, 2, 2, 1, 2)
-            grid_processing.addWidget(ui.classification_progress, 3, 0, 1, 4)
+            self._tabs_tooltips(ui)
+            self._tabs_processing_grid(ui)
         except Exception as err:
             cfg.log_exception(err)
+
+    def _tabs_detach_frames(self, ui):
+        self._rebuild_bandset_layout()
+        grid = ui.gridLayout_14
+        for frame in (ui.frame_bandset, ui.frame_2, ui.frame_3):
+            grid.removeWidget(frame)
+        # the first tab name replaces the dark title of the band set
+        ui.label_59.setVisible(False)
+        return grid
+
+    @staticmethod
+    def _tabs_classification_page(ui):
+        # ROI & signatures and classification belong to the same
+        # processing: they share one tab, one above the other
+        classification_page = QWidget(ui.dockWidgetContents)
+        page_layout = QVBoxLayout(classification_page)
+        page_layout.setContentsMargins(0, 0, 0, 0)
+        page_layout.addWidget(ui.frame_2, 1)
+        box_processing = CollapsibleBox('Processing',
+                                        classification_page,
+                                        collapsible=False)
+        ui.box_processing = box_processing
+        layout_processing = QVBoxLayout(box_processing.body)
+        layout_processing.addWidget(ui.frame_3)
+        ui.frame_3.setFrameShape(QFrame.Shape.NoFrame)
+        ui.label_60.setVisible(False)
+        page_layout.addWidget(box_processing, 0)
+        return classification_page
+
+    def _tabs_add_tabs(self, ui, grid, classification_page):
+        tabs = QTabWidget(ui.dockWidgetContents)
+        tabs.setObjectName('bandset_roi_tabs')
+        tabs.addTab(self._scroll_page(ui.frame_bandset),
+                    'Color composition')
+        tabs.addTab(self._scroll_page(classification_page),
+                    'SV Classification')
+        grid.addWidget(tabs, 2, 0, 1, 1)
+        grid.setRowStretch(2, 1)
+        ui.bandset_roi_tabs = tabs
+        # the tabs share the width of the panel
+        tabs.setUsesScrollButtons(False)
+        tabs.tabBar().setExpanding(True)
+        tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
+
+    @staticmethod
+    def _tabs_hide_header(ui):
+        # the RGB= list is replaced by the predefined compositions; it
+        # stays in the panel (hidden) because the plugin still uses it
+        ui.label_61.setVisible(False)
+        # simpler panel: no header (icon, version, manual), no title of
+        # the ROI frame, no Image conversion and Download buttons (the
+        # download is the third tab)
+        for widget in (ui.scp_pushButton, ui.plugin_version_label2,
+                       ui.userguide_toolButton_2, ui.label_48,
+                       ui.image_conversion_toolButton_3,
+                       ui.download_images_toolButton_2):
+            widget.setVisible(False)
+        # the Pointer button draws circles
+        ui.pointerButton.setText('Circle')
+        # the button that creates the class is called Create
+        ui.button_Save_ROI.setText('Create')
+
+    @staticmethod
+    def _tabs_roi_buttons(ui):
+        # Delete Class takes the place of Spectral plot, which moves
+        # under Polygon and Circle
+        grid = ui.gridLayout_4
+        grid.removeWidget(ui.signature_spectral_plot_toolButton)
+        spacer = grid.itemAtPosition(4, 0)
+        if spacer is not None and spacer.spacerItem() is not None:
+            grid.removeItem(spacer)
+        delete_class = QPushButton('Delete Class', ui.frame_2)
+        delete_class.setStyleSheet(
+            ui.delete_Signature_Button.styleSheet())
+        delete_class.setIcon(ui.delete_Signature_Button.icon())
+        delete_class.setIconSize(ui.delete_Signature_Button.iconSize())
+        delete_class.setToolTip(
+            'Delete the selected class with all its ROIs')
+        grid.addWidget(delete_class, 2, 1, 1, 1)
+        ui.delete_class_Button = delete_class
+        grid.addWidget(ui.signature_spectral_plot_toolButton, 4, 0, 1, 1)
+        grid.addItem(QSpacerItem(
+            20, 40, QSizePolicy.Policy.Minimum,
+            QSizePolicy.Policy.Expanding), 5, 0, 1, 1)
+
+    @staticmethod
+    def _tabs_tooltips(ui):
+        # the Preview button switches the preview on and off
+        ui.previewButton.setCheckable(True)
+        ui.previewButton.setToolTip(
+            'Preview: click to switch on, then click on the map; '
+            'click again to switch off')
+        ui.pointerButton.setToolTip(
+            'Circle ROI: left click = center, move, right click = '
+            'radius (adds the circle to the class)')
+        ui.polygonROI_Button.setToolTip(
+            'Polygon ROI: left click = vertex, right click = close '
+            '(adds the polygon to the class)')
+        ui.button_Save_ROI.setToolTip(
+            'Create the class (number and name) that receives the ROIs')
+        ui.rgb_combo.setVisible(False)
+
+    @staticmethod
+    def _tabs_processing_grid(ui):
+        # progress bars under the Wavelength menu and the Algorithm row
+        ui.bandset_progress = dock_progress.create_bar(ui.frame_bandset)
+        ui.bandset_root_layout.addWidget(ui.bandset_progress)
+        ui.classification_progress = dock_progress.create_bar(
+            ui.frame_3
+        )
+        grid_processing = ui.gridLayout_6
+        for widget in (ui.label_46, ui.alg_combo, ui.previewButton,
+                       ui.button_classification):
+            grid_processing.removeWidget(widget)
+        grid_processing.addWidget(ui.label_46, 1, 0)
+        grid_processing.addWidget(ui.alg_combo, 1, 1, 1, 3)
+        grid_processing.addWidget(ui.previewButton, 2, 0, 1, 2)
+        grid_processing.addWidget(ui.button_classification, 2, 2, 1, 2)
+        grid_processing.addWidget(ui.classification_progress, 3, 0, 1, 4)
 
 
 

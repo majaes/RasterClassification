@@ -159,106 +159,137 @@ class UiUtils:
         progress_symbols = ['○', '◔', '◑', '◕', '⬤', '⚙']
         colon = [' ◵ ', ' ◷ ']
         if start:
-            text = '{} {} {}'.format(
-                message, progress_symbols[-1], colon[ping]
+            UiUtils._bar_start(
+                step, message, process, progress_symbols, colon, ping
             )
+        elif failed:
+            pass
+        elif end:
+            UiUtils._bar_end(step, process, elapsed_time, progress_symbols)
+        else:
+            if not percentage and percentage is not None:
+                percentage = -25
+            e_time, remaining = UiUtils._bar_times(
+                step, elapsed_time, previous_step
+            )
+            UiUtils._bar_running(
+                step, message, process, percentage, e_time, remaining,
+                progress_symbols, colon, ping
+            )
+
+    # bar at the start of a step
+    @staticmethod
+    def _bar_start(step, message, process, progress_symbols, colon, ping):
+        text = '{} {} {}'.format(
+            message, progress_symbols[-1], colon[ping]
+        )
+        try:
+            UiUtils.msg_label.setText(text)
+            UiUtils.progress_bar.setValue(step)
+        except Exception as err:
+            cfg.log_exception(err)
+        if process is not None:
             try:
-                UiUtils.msg_label.setText(text)
-                UiUtils.progress_bar.setValue(step)
+                UiUtils.msg_label_main.setText(str(process))
             except Exception as err:
                 cfg.log_exception(err)
+
+    # bar at the end of a step
+    @staticmethod
+    def _bar_end(step, process, elapsed_time, progress_symbols):
+        if elapsed_time is not None:
+            e_time = (
+                '(elapsed: {}min{}sec)'.format(
+                    int(elapsed_time / 60), str(
+                        int(
+                            60 * ((elapsed_time / 60) - int(
+                                elapsed_time / 60
+                            ))
+                        )
+                    ).rjust(2, '0')
+                )
+            )
+        else:
+            e_time = ''
+        text = '{} - {}'.format(
+            progress_symbols[-2], e_time
+        )
+        try:
+            UiUtils.msg_label.setText(text)
+            UiUtils.progress_bar.setValue(step)
+        except Exception as err:
+            cfg.log_exception(err)
+        try:
+            if process is not None:
+                UiUtils.msg_label_main.setText(str(process))
+        except Exception as err:
+            cfg.log_exception(err)
+
+    # elapsed and remaining time texts
+    @staticmethod
+    def _bar_times(step, elapsed_time, previous_step):
+        if elapsed_time is not None:
+            e_time = (
+                'elapsed: {}min{}sec'.format(
+                    int(elapsed_time / 60), str(
+                        int(
+                            60 * ((elapsed_time / 60) - int(
+                                elapsed_time / 60
+                            ))
+                        )
+                    ).rjust(2, '0')
+                )
+            )
+            if previous_step < step:
+                try:
+                    remaining_time = (
+                            (100 - int(step)) * elapsed_time / int(step)
+                    )
+                    minutes = int(remaining_time / 60)
+                    seconds = round(
+                        60 * ((remaining_time / 60)
+                              - int(remaining_time / 60))
+                    )
+                    if seconds == 60:
+                        seconds = 0
+                        minutes += 1
+                    remaining = '; remaining: {}min{}sec'.format(
+                        minutes, str(seconds).rjust(2, '0')
+                    )
+                    UiUtils.remaining = remaining
+                except Exception as err:
+                    cfg.log_exception(err)
+                    remaining = ''
+            else:
+                remaining = UiUtils.remaining
+        else:
+            e_time = ''
+            remaining = ''
+        return e_time, remaining
+
+    # bar while a step is running
+    @staticmethod
+    def _bar_running(
+            step, message, process, percentage, e_time, remaining,
+            progress_symbols, colon, ping
+    ):
+        try:
+            text = '{} {} - {}{} {}'.format(
+                message, progress_symbols[int(percentage / 25)], e_time,
+                remaining, colon[ping]
+            )
+            UiUtils.msg_label.setText(text)
+            UiUtils.progress_bar.setValue(step)
+            QApplication.instance().processEvents()
+            if process is not None:
+                UiUtils.msg_label_main.setText(str(process))
+        except Exception as err:
+            cfg.log_exception(err)
             if process is not None:
                 try:
                     UiUtils.msg_label_main.setText(str(process))
                 except Exception as err:
                     cfg.log_exception(err)
-        elif failed:
-            pass
-        elif end:
-            if elapsed_time is not None:
-                e_time = (
-                    '(elapsed: {}min{}sec)'.format(
-                        int(elapsed_time / 60), str(
-                            int(
-                                60 * ((elapsed_time / 60) - int(
-                                    elapsed_time / 60
-                                ))
-                            )
-                        ).rjust(2, '0')
-                    )
-                )
-            else:
-                e_time = ''
-            text = '{} - {}'.format(
-                progress_symbols[-2], e_time
-            )
-            try:
-                UiUtils.msg_label.setText(text)
-                UiUtils.progress_bar.setValue(step)
-            except Exception as err:
-                cfg.log_exception(err)
-            try:
-                if process is not None:
-                    UiUtils.msg_label_main.setText(str(process))
-            except Exception as err:
-                cfg.log_exception(err)
-        else:
-            if not percentage and percentage is not None:
-                percentage = -25
-            if elapsed_time is not None:
-                e_time = (
-                    'elapsed: {}min{}sec'.format(
-                        int(elapsed_time / 60), str(
-                            int(
-                                60 * ((elapsed_time / 60) - int(
-                                    elapsed_time / 60
-                                ))
-                            )
-                        ).rjust(2, '0')
-                    )
-                )
-                if previous_step < step:
-                    try:
-                        remaining_time = (
-                                (100 - int(step)) * elapsed_time / int(step)
-                        )
-                        minutes = int(remaining_time / 60)
-                        seconds = round(
-                            60 * ((remaining_time / 60)
-                                  - int(remaining_time / 60))
-                        )
-                        if seconds == 60:
-                            seconds = 0
-                            minutes += 1
-                        remaining = '; remaining: {}min{}sec'.format(
-                            minutes, str(seconds).rjust(2, '0')
-                        )
-                        UiUtils.remaining = remaining
-                    except Exception as err:
-                        cfg.log_exception(err)
-                        remaining = ''
-                else:
-                    remaining = UiUtils.remaining
-            else:
-                e_time = ''
-                remaining = ''
-            try:
-                text = '{} {} - {}{} {}'.format(
-                    message, progress_symbols[int(percentage / 25)], e_time,
-                    remaining, colon[ping]
-                )
-                UiUtils.msg_label.setText(text)
-                UiUtils.progress_bar.setValue(step)
-                QApplication.instance().processEvents()
-                if process is not None:
-                    UiUtils.msg_label_main.setText(str(process))
-            except Exception as err:
-                cfg.log_exception(err)
-                if process is not None:
-                    try:
-                        UiUtils.msg_label_main.setText(str(process))
-                    except Exception as err:
-                        cfg.log_exception(err)
 
     # remove progress bar and cancel button
     # noinspection PyTypeChecker

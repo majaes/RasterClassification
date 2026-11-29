@@ -125,9 +125,8 @@ def export_links():
     download_images(exporter=True)
 
 
-# download images in table
-# noinspection PyTypeChecker
-def download_images(exporter=False):
+# collect the checked bands
+def _checked_bands():
     band_list = []
     if cfg.dialog.ui.checkBoxs_band_1.isChecked():
         band_list.append('01')
@@ -155,6 +154,11 @@ def download_images(exporter=False):
         band_list.append('11')
     if cfg.dialog.ui.checkBoxs_band_12.isChecked():
         band_list.append('12')
+    return band_list
+
+
+# virtual download and extent
+def _virtual_download_settings():
     if cfg.dialog.ui.virtual_download_checkBox.isChecked():
         virtual_download = True
         try:
@@ -171,6 +175,11 @@ def download_images(exporter=False):
     else:
         virtual_download = False
         _extent_coordinate_list = None
+    return virtual_download, _extent_coordinate_list
+
+
+# proxy settings
+def _proxy_settings():
     proxy_host = None
     proxy_port = None
     proxy_user = None
@@ -185,6 +194,11 @@ def download_images(exporter=False):
         else:
             proxy_host = cfg.proxy_host
             proxy_port = cfg.proxy_port
+    return proxy_host, proxy_port, proxy_user, proxy_password
+
+
+# login settings
+def _login_settings():
     nasa_user = cfg.dialog.ui.user_earthdata_lineEdit.text()
     if len(nasa_user) == 0:
         nasa_user = None
@@ -197,6 +211,162 @@ def download_images(exporter=False):
     copernicus_password = cfg.dialog.ui.password_copernicus_lineEdit.text()
     if len(copernicus_password) == 0:
         copernicus_password = None
+    return nasa_user, nasa_password, copernicus_user, copernicus_password
+
+
+# products to download
+def _products_to_download(table, count):
+    preview_box = cfg.dialog.ui.download_if_preview_in_legend_checkBox
+    if preview_box.isChecked():
+        uid_list = []
+        for row in range(count):
+            image_id = str(table.item(row, 1).text())
+            if cfg.util_qgis.select_layer_by_name(
+                    image_id, True
+            ) is not None:
+                uid_list.append(str(table.item(row, 14).text()))
+        enum_list = []
+        for n, uid in enumerate(cfg.download_table.uid):
+            if str(uid) in uid_list:
+                enum_list.append(n)
+        filtered = cfg.download_table[enum_list]
+    else:
+        filtered = cfg.download_table
+    return filtered
+
+
+# preprocess the downloaded images
+def _preprocess_downloaded(output, load_in_qgis):
+    if output.extra is not None:
+        # preprocess
+        directories = output.extra['directory_paths']
+        for directory in directories:
+            cfg.image_conversion.populate_table(directory)
+            base_directory = cfg.utils.directory_name(
+                directory
+            )
+            process_directory = '%s/RT_%s' % (
+                base_directory, cfg.utils.base_name(directory)
+            )
+            cfg.image_conversion.perform_conversion(
+                output_path=process_directory,
+                load_in_qgis=load_in_qgis
+            )
+            cfg.util_qt.clear_table(
+                cfg.dialog.ui.bands_tableWidget
+            )
+
+
+# create the band set of a downloaded product
+def _create_download_bandset(satellite, output_raster_list):
+    bandset_number = cfg.project_registry[
+        cfg.reg_bandset_count]
+    # check empty bandset
+    bandset_x = (
+        cfg.bandset_catalog.get_bandset_by_number(
+            bandset_number
+        )
+    )
+    if bandset_x is None:
+        try:
+            # create bandset
+            cfg.bandset_catalog.create_bandset(
+                paths=output_raster_list,
+                bandset_number=bandset_number,
+                insert=False,
+                wavelengths=satellite
+            )
+        except Exception as err:
+            cfg.mx.msg_err_5()
+            cfg.logger.log.error(str(err))
+    else:
+        bands = bandset_x.bands
+        if bands is None or bands.shape[0] == 0:
+            try:
+                # create bandset
+                cfg.bandset_catalog.create_bandset(
+                    paths=output_raster_list,
+                    bandset_number=bandset_number,
+                    insert=False,
+                    wavelengths=satellite
+                )
+            except Exception as err:
+                cfg.mx.msg_err_5()
+                cfg.logger.log.error(str(err))
+        else:
+            bandset_number += 1
+            try:
+                # create bandset
+                cfg.bandset_catalog.create_bandset(
+                    paths=output_raster_list,
+                    bandset_number=bandset_number,
+                    insert=False,
+                    wavelengths=satellite
+                )
+            except Exception as err:
+                cfg.mx.msg_err_5()
+                cfg.logger.log.error(str(err))
+    return bandset_number
+
+
+# create the band sets of the downloaded images
+def _create_download_bandsets(output):
+    # preprocess
+    output_raster_lists = output.extra[
+        'output_raster_lists']
+    output.extra['directory_paths']
+    for n, output_raster_dic in enumerate(
+            output_raster_lists):
+        satellite, output_raster_list = next(
+            iter(output_raster_dic.items()))
+        bandset_number = _create_download_bandset(
+            satellite, output_raster_list
+        )
+        # create table
+        cfg.project_registry[
+            cfg.reg_active_bandset_number] = (
+            bandset_number)
+        cfg.bst.band_set_to_table(bandset_number)
+
+
+# band sets and layers of the downloaded images
+def _bandsets_and_layers(output, load_in_qgis):
+    if cfg.dialog.ui.create_bandset_checkBox_2.isChecked():
+        if output.extra is not None:
+            _create_download_bandsets(output)
+    if load_in_qgis:
+        if output.paths is not None:
+            for x_path in output.paths:
+                cfg.util_qgis.add_raster_layer(x_path)
+
+
+# process the download output
+def _process_download_output(output):
+    if not cfg.rs.configurations.action:
+        cfg.ui_utils.remove_progress_bar(smtp=str(__name__))
+    if output.check:
+        if cfg.dialog.ui.preprocess_checkBox.isChecked():
+            preprocess = True
+        else:
+            preprocess = False
+        if cfg.dialog.ui.load_in_QGIS_checkBox.isChecked():
+            load_in_qgis = True
+        else:
+            load_in_qgis = False
+        if preprocess:
+            _preprocess_downloaded(output, load_in_qgis)
+        else:
+            _bandsets_and_layers(output, load_in_qgis)
+
+
+# download images in table
+# noinspection PyTypeChecker
+def download_images(exporter=False):
+    band_list = _checked_bands()
+    virtual_download, _extent_coordinate_list = _virtual_download_settings()
+    proxy_host, proxy_port, proxy_user, proxy_password = _proxy_settings()
+    (nasa_user, nasa_password,
+     copernicus_user, copernicus_password) = _login_settings()
     table = cfg.dialog.ui.download_images_tableWidget
     count = table.rowCount()
     if count > 0:
@@ -208,22 +378,7 @@ def download_images(exporter=False):
             )
         )
         if output_path is not False:
-            preview_box = cfg.dialog.ui.download_if_preview_in_legend_checkBox
-            if preview_box.isChecked():
-                uid_list = []
-                for row in range(count):
-                    image_id = str(table.item(row, 1).text())
-                    if cfg.util_qgis.select_layer_by_name(
-                            image_id, True
-                    ) is not None:
-                        uid_list.append(str(table.item(row, 14).text()))
-                enum_list = []
-                for n, uid in enumerate(cfg.download_table.uid):
-                    if str(uid) in uid_list:
-                        enum_list.append(n)
-                filtered = cfg.download_table[enum_list]
-            else:
-                filtered = cfg.download_table
+            filtered = _products_to_download(table, count)
             cfg.ui_utils.add_progress_bar()
             output = cfg.rs.download_products.download(
                 product_table=filtered, output_path=output_path,
@@ -236,104 +391,7 @@ def download_images(exporter=False):
                 copernicus_user=copernicus_user,
                 copernicus_password=copernicus_password
             )
-            if not cfg.rs.configurations.action:
-                cfg.ui_utils.remove_progress_bar(smtp=str(__name__))
-            if output.check:
-                if cfg.dialog.ui.preprocess_checkBox.isChecked():
-                    preprocess = True
-                else:
-                    preprocess = False
-                if cfg.dialog.ui.load_in_QGIS_checkBox.isChecked():
-                    load_in_qgis = True
-                else:
-                    load_in_qgis = False
-                if preprocess:
-                    if output.extra is not None:
-                        # preprocess
-                        directories = output.extra['directory_paths']
-                        for directory in directories:
-                            cfg.image_conversion.populate_table(directory)
-                            base_directory = cfg.utils.directory_name(
-                                directory
-                            )
-                            process_directory = '%s/RT_%s' % (
-                                base_directory, cfg.utils.base_name(directory)
-                            )
-                            cfg.image_conversion.perform_conversion(
-                                output_path=process_directory,
-                                load_in_qgis=load_in_qgis
-                            )
-                            cfg.util_qt.clear_table(
-                                cfg.dialog.ui.bands_tableWidget
-                            )
-                else:
-                    if cfg.dialog.ui.create_bandset_checkBox_2.isChecked():
-                        if output.extra is not None:
-                            # preprocess
-                            output_raster_lists = output.extra[
-                                'output_raster_lists']
-                            directories = output.extra['directory_paths']
-                            for n, output_raster_dic in enumerate(
-                                    output_raster_lists):
-                                satellite, output_raster_list = next(
-                                    iter(output_raster_dic.items()))
-                                bandset_number = cfg.project_registry[
-                                    cfg.reg_bandset_count]
-                                # check empty bandset
-                                bandset_x = (
-                                    cfg.bandset_catalog.get_bandset_by_number(
-                                        bandset_number
-                                    )
-                                )
-                                if bandset_x is None:
-                                    try:
-                                        # create bandset
-                                        cfg.bandset_catalog.create_bandset(
-                                            paths=output_raster_list,
-                                            bandset_number=bandset_number,
-                                            insert=False,
-                                            wavelengths=satellite
-                                        )
-                                    except Exception as err:
-                                        cfg.mx.msg_err_5()
-                                        cfg.logger.log.error(str(err))
-                                else:
-                                    bands = bandset_x.bands
-                                    if bands is None or bands.shape[0] == 0:
-                                        try:
-                                            # create bandset
-                                            cfg.bandset_catalog.create_bandset(
-                                                paths=output_raster_list,
-                                                bandset_number=bandset_number,
-                                                insert=False,
-                                                wavelengths=satellite
-                                            )
-                                        except Exception as err:
-                                            cfg.mx.msg_err_5()
-                                            cfg.logger.log.error(str(err))
-                                    else:
-                                        bandset_number += 1
-                                        try:
-                                            # create bandset
-                                            cfg.bandset_catalog.create_bandset(
-                                                paths=output_raster_list,
-                                                bandset_number=bandset_number,
-                                                insert=False,
-                                                wavelengths=satellite
-                                            )
-                                        except Exception as err:
-                                            cfg.mx.msg_err_5()
-                                            cfg.logger.log.error(str(err))
-                                # create table
-                                cfg.project_registry[
-                                    cfg.reg_active_bandset_number] = (
-                                    bandset_number)
-                                cfg.bst.band_set_to_table(bandset_number)
-                    if load_in_qgis:
-                        if output.paths is not None:
-                            for x_path in output.paths:
-                                cfg.util_qgis.add_raster_layer(x_path)
+            _process_download_output(output)
             cfg.ui_utils.remove_progress_bar(
                 smtp=str(__name__), failed=not output.check
             )
-

@@ -33,14 +33,41 @@ cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
 # create classification preview
 def create_preview(preview_point, classification_confidence=None):
+    if _refuse_while_processing():
+        return False
+    if not _activate_bandset_with_bands():
+        return False
+    point = cfg.utils.check_point_in_image(point=preview_point)
+    if point is False:
+        _report_point_outside(preview_point)
+        return False
+    cfg.preview_point = point
+    output = _run_preview_classifier(point, classification_confidence)
+    if output is None or output is False:
+        return False
+    elif output.check:
+        _add_preview_layer(output, classification_confidence)
+        # enable Redo button
+        return True
+    else:
+        cfg.mx.msg_err_1()
+        return False
+
+
+# warn and refuse when another processing is running
+def _refuse_while_processing():
     if dock_progress.is_active():
         cfg.iface.messageBar().pushMessage(
             'Raster Classification',
             tr('Wait for the running processing to finish.'),
             level=Qgis.MessageLevel.Warning, duration=4
         )
-        return False
-    # the active band set must hold bands; otherwise use the first one that does
+        return True
+    return False
+
+
+# the active band set must hold bands; otherwise use the first one that does
+def _activate_bandset_with_bands():
     number = cfg.project_registry[cfg.reg_active_bandset_number]
     current = cfg.bandset_catalog.get_bandset_by_number(number)
     if current is None or current.get_band_count() == 0:
@@ -57,29 +84,34 @@ def create_preview(preview_point, classification_confidence=None):
                 level=Qgis.MessageLevel.Warning, duration=6
             )
             return False
-    point = cfg.utils.check_point_in_image(point=preview_point)
-    if point is False:
-        try:
-            band = cfg.bandset_catalog.get_bandset_by_number(
-                cfg.project_registry[cfg.reg_active_bandset_number]).bands[0]
-            cfg.logger.log.error(
-                'preview point %s, band extent %s %s %s %s, crs %s' % (
-                    preview_point, band.left, band.bottom, band.right,
-                    band.top, str(band.crs)[:60]))
-        except Exception as err:
-            cfg.logger.log.error(str(err))
-        text = tr('The clicked point is outside the first band of the band '
-                  'set, or its coordinates could not be converted. Click on '
-                  'the image.')
-        if cfg.point_check_reason:
-            text = '%s (%s)' % (text, cfg.point_check_reason)
-        cfg.iface.messageBar().pushMessage(
-            'Raster Classification', text,
-            level=Qgis.MessageLevel.Warning, duration=10
-        )
-        return False
-    cfg.preview_point = point
-    # the algorithm is the one chosen in the Algorithm list of the panel
+    return True
+
+
+# log and warn that the clicked point is not usable
+def _report_point_outside(preview_point):
+    try:
+        band = cfg.bandset_catalog.get_bandset_by_number(
+            cfg.project_registry[cfg.reg_active_bandset_number]).bands[0]
+        cfg.logger.log.error(
+            'preview point %s, band extent %s %s %s %s, crs %s' % (
+                preview_point, band.left, band.bottom, band.right,
+                band.top, str(band.crs)[:60]))
+    except Exception as err:
+        cfg.logger.log.error(str(err))
+    text = tr('The clicked point is outside the first band of the band '
+              'set, or its coordinates could not be converted. Click on '
+              'the image.')
+    if cfg.point_check_reason:
+        text = '%s (%s)' % (text, cfg.point_check_reason)
+    cfg.iface.messageBar().pushMessage(
+        'Raster Classification', text,
+        level=Qgis.MessageLevel.Warning, duration=10
+    )
+
+
+# the algorithm is the one chosen in the Algorithm list of the panel
+# (False when the classification raised an error)
+def _run_preview_classifier(point, classification_confidence):
     try:
         output = run_classifier(
             preview_point=point,
@@ -90,52 +122,58 @@ def create_preview(preview_point, classification_confidence=None):
         cfg.logger.log.error(str(err))
         cfg.ui_utils.remove_progress_bar(sound=False, failed=True)
         return False
-    if output is None or output is False:
-        return False
-    elif output.check:
-        if classification_confidence is None:
-            output_raster = output.path
+    return output
+
+
+# add the preview layer to the map, the previous one goes to the group
+def _add_preview_layer(output, classification_confidence):
+    if classification_confidence is None:
+        output_raster = output.path
+    else:
+        if 'algorithm_raster' in output.extra:
+            output_raster = output.extra['algorithm_raster']
         else:
-            if 'algorithm_raster' in output.extra:
-                output_raster = output.extra['algorithm_raster']
-            else:
-                output_raster = None
-        # move previous preview to group
-        group = cfg.util_qgis.group_index(
+            output_raster = None
+    group = _move_previous_preview_to_group()
+    # add preview
+    cfg.classification_preview = cfg.util_qgis.add_raster_layer(
+        output_raster
+    )
+    if cfg.dialog.ui.macroclass_radioButton.isChecked() is True:
+        macroclass = True
+    else:
+        macroclass = False
+    # apply symbology
+    if (classification_confidence is None
+            and cfg.classification_preview is not False):
+        apply_class_symbology(cfg.classification_preview, macroclass)
+    _show_preview_on_top(group)
+
+
+# move previous preview to group
+def _move_previous_preview_to_group():
+    group = cfg.util_qgis.group_index(
+        cfg.qgis_registry[cfg.reg_group_name]
+    )
+    if group is None:
+        group = cfg.util_qgis.create_group(
             cfg.qgis_registry[cfg.reg_group_name]
         )
-        if group is None:
-            group = cfg.util_qgis.create_group(
-                cfg.qgis_registry[cfg.reg_group_name]
-            )
-        if cfg.classification_preview is not None:
-            cfg.util_qgis.move_layer(
-                cfg.classification_preview,
-                cfg.qgis_registry[cfg.reg_group_name]
-            )
-        # add preview
-        cfg.classification_preview = cfg.util_qgis.add_raster_layer(
-            output_raster
+    if cfg.classification_preview is not None:
+        cfg.util_qgis.move_layer(
+            cfg.classification_preview,
+            cfg.qgis_registry[cfg.reg_group_name]
         )
-        if cfg.dialog.ui.macroclass_radioButton.isChecked() is True:
-            macroclass = True
-        else:
-            macroclass = False
-        # apply symbology
-        if (classification_confidence is None
-                and cfg.classification_preview is not False):
-            apply_class_symbology(cfg.classification_preview, macroclass)
-        # move to top
-        cfg.util_qgis.move_layer_to_top(cfg.classification_preview)
-        cfg.util_qgis.set_group_visible(group, False)
-        cfg.util_qgis.set_group_expanded(group, False)
-        # enable map canvas render
-        cfg.map_canvas.setRenderFlag(True)
-        # enable Redo button
-        return True
-    else:
-        cfg.mx.msg_err_1()
-        return False
+    return group
+
+
+def _show_preview_on_top(group):
+    # move to top
+    cfg.util_qgis.move_layer_to_top(cfg.classification_preview)
+    cfg.util_qgis.set_group_visible(group, False)
+    cfg.util_qgis.set_group_expanded(group, False)
+    # enable map canvas render
+    cfg.map_canvas.setRenderFlag(True)
 
 
 # Preview button: first click switches the preview on, the next one off

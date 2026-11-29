@@ -35,6 +35,25 @@ from .bandset_common import bandset_uid
 # noinspection PyTypeChecker
 def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     cfg.logger.log.debug('add_band_set_tab position: %s' % str(position))
+    position = _tab_position(position, create_bandset_in_catalog)
+    if cfg.bandset_tabs.get(position):
+        cfg.logger.log.debug('existing bandset tab')
+        return
+    cfg.bandset_tabs[position] = bandset_uid()
+    table_w_var = cfg.bandset_tabs[position]
+    cfg.dialog.ui.bandset_number_spinBox.setMaximum(position)
+    band_set_tab, grid_layout = _create_tab_widget(position, table_w_var)
+    table_w = _create_table_widget(band_set_tab, table_w_var)
+    _set_table_headers(table_w)
+    _set_table_sizing(table_w)
+    grid_layout.addWidget(table_w, 0, 0, 1, 1)
+    _connect_edited_cell(table_w)
+    _insert_bandset_tab(band_set_tab, position, table_w)
+    _update_bandset_list(position)
+
+
+# position of the new tab (creates the bandset in the catalog if needed)
+def _tab_position(position, create_bandset_in_catalog):
     if len(cfg.bandset_tabs) == 0:
         position = 1
     elif position is None or int(position) > (len(cfg.bandset_tabs)):
@@ -45,17 +64,21 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
             cfg.bandset_catalog.add_bandset(
                 bandset=bandset, bandset_number=position, insert=True
             )
-    if cfg.bandset_tabs.get(position):
-        cfg.logger.log.debug('existing bandset tab')
-        return
-    cfg.bandset_tabs[position] = bandset_uid()
-    table_w_var = cfg.bandset_tabs[position]
-    cfg.dialog.ui.bandset_number_spinBox.setMaximum(position)
+    return position
+
+
+# tab widget and its grid layout
+def _create_tab_widget(position, table_w_var):
     # noinspection PyArgumentList
     band_set_tab = QWidget()
     band_set_tab.setObjectName(table_w_var)
     grid_layout = QGridLayout(band_set_tab)
     grid_layout.setObjectName('grid_layout' + str(position))
+    return band_set_tab, grid_layout
+
+
+# table widget of the tab
+def _create_table_widget(band_set_tab, table_w_var):
     if not hasattr(cfg.dialog.ui, 'table_widgets'):
         cfg.dialog.ui.table_widgets = {}
     cfg.dialog.ui.table_widgets[table_w_var] = QTableWidget(band_set_tab)
@@ -69,6 +92,11 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     table_w.setColumnCount(7)
     table_w.setObjectName(table_w_var)
     table_w.setRowCount(0)
+    return table_w
+
+
+# header items and their texts
+def _set_table_headers(table_w):
     table_w.setHorizontalHeaderItem(0, QTableWidgetItem())
     table_w.setHorizontalHeaderItem(1, QTableWidgetItem())
     table_w.setHorizontalHeaderItem(2, QTableWidgetItem())
@@ -102,6 +130,10 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     table_w.horizontalHeaderItem(6).setText(
         QApplication.translate('semiautomaticclassificationplugin', 'Date')
     )
+
+
+# row height, hidden wavelengths, resize modes
+def _set_table_sizing(table_w):
     table_w.verticalHeader().setDefaultSectionSize(24)
     # no wavelengths until a satellite is known
     table_w.setColumnHidden(1, True)
@@ -111,13 +143,19 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     header.setStretchLastSection(False)
     header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
     header.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-    grid_layout.addWidget(table_w, 0, 0, 1, 1)
-    # connect to edited cell
+
+
+# connect to edited cell
+def _connect_edited_cell(table_w):
     try:
         table_w.cellChanged.disconnect()
     except Exception as err:
         cfg.log_exception(err)
     table_w.cellChanged.connect(edited_bandset)
+
+
+# insert the tab in the tab widget, column widths, hidden tab bar
+def _insert_bandset_tab(band_set_tab, position, table_w):
     if cfg.dialog.ui.Band_set_tabWidget.count() == int(position):
         cfg.dialog.ui.Band_set_tabWidget.removeTab(int(position) - 1)
     cfg.dialog.ui.Band_set_tabWidget.insertTab(
@@ -131,6 +169,10 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     cfg.dialog.ui.Band_set_tabWidget.setStyleSheet(
         'QTabBar::tab {padding: 0px; max-height: 0px;}'
     )
+
+
+# band sets table row, current bandset, registry count
+def _update_bandset_list(position):
     cfg.dialog.ui.bandset_tableWidget.setRowCount(position)
     cfg.util_qt.add_table_item(
         cfg.dialog.ui.bandset_tableWidget, '', int(position) - 1, 0
@@ -155,136 +197,171 @@ def edited_bandset(row, column):
     table_w = cfg.dialog.ui.table_widgets[cfg.bandset_tabs[bandset_number]]
     cfg.logger.log.debug('edited_bandset column: %s' % str(column))
     if column == 0:
-        band_names = cfg.bandset_catalog.get_bandset(
-            bandset_number, attribute='name'
-        )
-        table_w.blockSignals(True)
-        cfg.util_qt.set_table_item(table_w, row, column, str(band_names[row]))
-        table_w.blockSignals(False)
+        _edited_name(table_w, row, column, bandset_number)
     elif column == 1:
-        try:
-            value = float(table_w.item(row, column).text())
-            bandset_x = cfg.bandset_catalog.get_bandset_by_number(
-                bandset_number
-            )
-            bands = bandset_x.bands
-            bands['wavelength'][bands['band_number'] == row + 1] = value
-            bandset_x.sort_bands_by_wavelength()
-            # create table
-            band_set_to_table(bandset_number)
-        except Exception as err:
-            cfg.log_exception(err)
-            band_wavelength = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='wavelength'
-            )
-            value = band_wavelength[row]
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
+        _edited_wavelength(table_w, row, column, bandset_number)
     elif column == 2:
-        try:
-            value = float(table_w.item(row, column).text())
-            bandset_x = cfg.bandset_catalog.get_bandset_by_number(
-                bandset_number
-            )
-            bands = bandset_x.bands
-            bands['multiplicative_factor'][
-                bands['band_number'] == row + 1] = value
-            if (bandset_number
-                    == cfg.project_registry[cfg.reg_training_bandset_number]):
-                if cfg.scp_training is not None:
-                    cfg.scp_training.update_bandset()
-        except Exception as err:
-            cfg.log_exception(err)
-            band_value = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='multiplicative_factor'
-            )
-            value = band_value[row]
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
+        _edited_multiplicative_factor(table_w, row, column, bandset_number)
     elif column == 3:
-        try:
-            value = float(table_w.item(row, column).text())
-            bandset_x = cfg.bandset_catalog.get_bandset_by_number(
-                bandset_number
-            )
-            bands = bandset_x.bands
-            bands['additive_factor'][bands['band_number'] == row + 1] = value
-            if (bandset_number
-                    == cfg.project_registry[cfg.reg_training_bandset_number]):
-                if cfg.scp_training is not None:
-                    cfg.scp_training.update_bandset()
-        except Exception as err:
-            cfg.log_exception(err)
-            band_value = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='additive_factor'
-            )
-            value = band_value[row]
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
+        _edited_additive_factor(table_w, row, column, bandset_number)
     elif column == 4:
-        band_value = cfg.bandset_catalog.get_bandset(
-            bandset_number, attribute='wavelength_unit'
-        )
-        table_w.blockSignals(True)
-        cfg.util_qt.set_table_item(table_w, row, column, str(band_value[row]))
-        table_w.blockSignals(False)
+        _edited_wavelength_unit(table_w, row, column, bandset_number)
     elif column == 5:
-        path = table_w.item(row, column).text()
-        if len(path) > 0:
+        _edited_path(table_w, row, column, bandset_number)
+    elif column == 6:
+        _edited_date(table_w, row, column, bandset_number)
+
+
+# band name edited
+def _edited_name(table_w, row, column, bandset_number):
+    band_names = cfg.bandset_catalog.get_bandset(
+        bandset_number, attribute='name'
+    )
+    table_w.blockSignals(True)
+    cfg.util_qt.set_table_item(table_w, row, column, str(band_names[row]))
+    table_w.blockSignals(False)
+
+
+# band wavelength edited
+def _edited_wavelength(table_w, row, column, bandset_number):
+    try:
+        value = float(table_w.item(row, column).text())
+        bandset_x = cfg.bandset_catalog.get_bandset_by_number(
+            bandset_number
+        )
+        bands = bandset_x.bands
+        bands['wavelength'][bands['band_number'] == row + 1] = value
+        bandset_x.sort_bands_by_wavelength()
+        # create table
+        band_set_to_table(bandset_number)
+    except Exception as err:
+        cfg.log_exception(err)
+        band_wavelength = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='wavelength'
+        )
+        value = band_wavelength[row]
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
+
+
+# band multiplicative factor edited
+def _edited_multiplicative_factor(table_w, row, column, bandset_number):
+    try:
+        value = float(table_w.item(row, column).text())
+        bandset_x = cfg.bandset_catalog.get_bandset_by_number(
+            bandset_number
+        )
+        bands = bandset_x.bands
+        bands['multiplicative_factor'][
+            bands['band_number'] == row + 1] = value
+        if (bandset_number
+                == cfg.project_registry[cfg.reg_training_bandset_number]):
+            if cfg.scp_training is not None:
+                cfg.scp_training.update_bandset()
+    except Exception as err:
+        cfg.log_exception(err)
+        band_value = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='multiplicative_factor'
+        )
+        value = band_value[row]
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
+
+
+# band additive factor edited
+def _edited_additive_factor(table_w, row, column, bandset_number):
+    try:
+        value = float(table_w.item(row, column).text())
+        bandset_x = cfg.bandset_catalog.get_bandset_by_number(
+            bandset_number
+        )
+        bands = bandset_x.bands
+        bands['additive_factor'][bands['band_number'] == row + 1] = value
+        if (bandset_number
+                == cfg.project_registry[cfg.reg_training_bandset_number]):
+            if cfg.scp_training is not None:
+                cfg.scp_training.update_bandset()
+    except Exception as err:
+        cfg.log_exception(err)
+        band_value = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='additive_factor'
+        )
+        value = band_value[row]
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
+
+
+# wavelength unit edited
+def _edited_wavelength_unit(table_w, row, column, bandset_number):
+    band_value = cfg.bandset_catalog.get_bandset(
+        bandset_number, attribute='wavelength_unit'
+    )
+    table_w.blockSignals(True)
+    cfg.util_qt.set_table_item(table_w, row, column, str(band_value[row]))
+    table_w.blockSignals(False)
+
+
+# band path edited
+def _edited_path(table_w, row, column, bandset_number):
+    path = table_w.item(row, column).text()
+    if len(path) > 0:
+        bandset_x = cfg.bandset_catalog.get_bandset_by_number(
+            bandset_number
+        )
+        bands = bandset_x.bands
+        bands['path'][bands['band_number'] == row + 1] = path
+        if (bandset_number
+                == cfg.project_registry[cfg.reg_training_bandset_number]):
+            if cfg.scp_training is not None:
+                cfg.scp_training.update_bandset()
+    else:
+        band_value = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='path'
+        )
+        value = band_value[row]
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
+
+
+# band date edited
+def _edited_date(table_w, row, column, bandset_number):
+    try:
+        value = table_w.item(row, column).text()
+        if len(value) > 0:
+            numpy.array(value, dtype='datetime64[D]')
             bandset_x = cfg.bandset_catalog.get_bandset_by_number(
                 bandset_number
             )
             bands = bandset_x.bands
-            bands['path'][bands['band_number'] == row + 1] = path
-            if (bandset_number
-                    == cfg.project_registry[cfg.reg_training_bandset_number]):
+            bands['date'][bands['band_number'] == row + 1] = value
+            if (bandset_number ==
+                    cfg.project_registry[cfg.reg_training_bandset_number]):
                 if cfg.scp_training is not None:
                     cfg.scp_training.update_bandset()
-        else:
-            band_value = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='path'
-            )
-            value = band_value[row]
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
-    elif column == 6:
-        try:
-            value = table_w.item(row, column).text()
-            if len(value) > 0:
-                numpy.array(value, dtype='datetime64[D]')
-                bandset_x = cfg.bandset_catalog.get_bandset_by_number(
-                    bandset_number
-                )
-                bands = bandset_x.bands
-                bands['date'][bands['band_number'] == row + 1] = value
-                if (bandset_number ==
-                        cfg.project_registry[cfg.reg_training_bandset_number]):
-                    if cfg.scp_training is not None:
-                        cfg.scp_training.update_bandset()
-            band_value = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='date'
-            )
-            value = band_value[row]
-            if value is None:
-                value = 'NaT'
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
-        except Exception as err:
-            cfg.log_exception(err)
-            band_value = cfg.bandset_catalog.get_bandset(
-                bandset_number, attribute='date'
-            )
-            value = band_value[row]
-            if value is None:
-                value = 'NaT'
-            table_w.blockSignals(True)
-            cfg.util_qt.set_table_item(table_w, row, column, str(value))
-            table_w.blockSignals(False)
+        band_value = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='date'
+        )
+        value = band_value[row]
+        if value is None:
+            value = 'NaT'
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
+    except Exception as err:
+        cfg.log_exception(err)
+        band_value = cfg.bandset_catalog.get_bandset(
+            bandset_number, attribute='date'
+        )
+        value = band_value[row]
+        if value is None:
+            value = 'NaT'
+        table_w.blockSignals(True)
+        cfg.util_qt.set_table_item(table_w, row, column, str(value))
+        table_w.blockSignals(False)
 
 
 # band set to table
