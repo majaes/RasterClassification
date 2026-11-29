@@ -90,10 +90,10 @@ def info(message):
 
 
 def warning(message):
-    if 'dependency error' in message:
-        if cfg.first_install == 1:
-            _msg_bar_warning('Raster Classification', message)
-    else:
+    # the optional libraries (PyTorch, scikit-learn, pandas, Matplotlib) are
+    # not needed to start: the plugin tells when an algorithm needs one that
+    # is missing, so no warning at start-up
+    if 'dependency error' not in message:
         _msg_bar_warning('Raster Classification', message)
 
 

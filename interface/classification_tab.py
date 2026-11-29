@@ -154,6 +154,30 @@ def apply_class_symbology(classification_raster, macroclass):
     )
 
 
+def _missing_package(classifier_name):
+    """ Name of the optional Python package that the algorithm needs and that
+    is not installed (scikit-learn for random forest, SVM and neural network,
+    PyTorch for the pytorch and pretrained models), or None. """
+    frameworks = cfg.rs.configurations.class_framework_dict
+    configurations = cfg.rs.configurations
+    needs = None
+    if classifier_name in frameworks[configurations.scikit_framework]:
+        needs = ('scikit-learn', 'sklearn')
+    elif (classifier_name in frameworks[configurations.pytorch_framework]
+          or classifier_name in frameworks[configurations.pretrained_framework]
+          or classifier_name in frameworks[
+              configurations.segmentation_framework]):
+        needs = ('PyTorch', 'torch')
+    if needs is None:
+        return None
+    try:
+        __import__(needs[1])
+    except Exception as err:
+        cfg.log_exception(err)
+        return needs[0]
+    return None
+
+
 # perform classification
 def run_classification_action():
     run_classifier()
@@ -478,6 +502,16 @@ def run_classifier(
     cfg.logger.log.debug('bandset band count: %s' % (str(band_count)))
     if band_count == 0:
         cfg.mx.msg_war_6(bandset_number)
+        return None
+    missing_package = _missing_package(classifier_name)
+    if missing_package is not None:
+        cfg.iface.messageBar().pushMessage(
+            'Raster Classification',
+            tr('This algorithm needs the Python package %s, which is not '
+               'installed in this QGIS. Choose another algorithm, for '
+               'example maximum likelihood.') % missing_package,
+            level=Qgis.MessageLevel.Warning, duration=12
+        )
         return None
     cfg.ui_utils.add_progress_bar()
     if pretrained_model is not None:

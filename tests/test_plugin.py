@@ -125,6 +125,36 @@ class SatelliteDetectionTests(unittest.TestCase):
         self.assertIsNone(self.detect.suggest_by_band_count(5))
 
 
+class OptionalPackageTests(unittest.TestCase):
+    """ An algorithm that needs a package which is missing is refused with a
+    clear message instead of failing; the others are never refused. """
+
+    def test_missing_package_is_detected(self):
+        import importlib
+        import rc_remotior_sensus
+        get_app()
+        cfg = importlib.import_module(NAME + '.core.config')
+        tab = importlib.import_module(NAME + '.interface.classification_tab')
+        folder = tempfile.mkdtemp()
+        cfg.rs = rc_remotior_sensus.Session(
+            n_processes=1, available_ram=500, temporary_directory=folder,
+            log_level=40)
+        try:
+            conf = cfg.rs.configurations
+            self.assertIsNone(tab._missing_package(conf.maximum_likelihood))
+            self.assertIsNone(tab._missing_package(conf.minimum_distance))
+            try:
+                import sklearn  # noqa
+                expected = None
+            except Exception:
+                expected = 'scikit-learn'
+            self.assertEqual(tab._missing_package(conf.random_forest),
+                             expected)
+        finally:
+            cfg.rs.close()
+            cfg.rs = None
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])

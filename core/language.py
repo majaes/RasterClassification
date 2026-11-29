@@ -237,6 +237,8 @@ EXTRA = {
     'Resampling': 'Rééchantillonnage',
     'Used when the CRS or the resolution changes; nearest neighbour keeps the original values': "Utilisé quand le SCR ou la résolution change ; le plus proche voisin conserve les valeurs d'origine",
     'The address must start with http:// or https://': "L'adresse doit commencer par http:// ou https://",
+    'This algorithm needs the Python package %s, which is not installed in this QGIS. Choose another algorithm, for example maximum likelihood.':
+        "Cet algorithme nécessite le paquet Python %s, qui n'est pas installé dans ce QGIS. Choisissez un autre algorithme, par exemple le maximum de vraisemblance.",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",
