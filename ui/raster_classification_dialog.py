@@ -332,7 +332,8 @@ class DockClassSimplifiedDialog(QDockWidget):
                     'values'))
                 menu = getattr(ui, 'export_menu', None)
                 if menu is not None:
-                    labels = ('Displayed composition (8 bit, stretched)',
+                    labels = ('Displayed composition (QGIS export window)',
+                              'Displayed composition (8 bit, stretched)',
                               'All the bands (original values)')
                     for action, label in zip(menu.actions(), labels):
                         action.setText(tr(label))

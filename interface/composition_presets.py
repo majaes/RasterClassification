@@ -436,6 +436,25 @@ def _stretch_limits(layer, renderer):
     return limits
 
 
+def export_composition_native():
+    """ Open the export window of QGIS (Save raster layer as) for the
+    displayed composition: format, extent, resolution and options as in
+    QGIS. The mode "Image" saves the colours as displayed. """
+    number = cfg.project_registry[cfg.reg_active_bandset_number]
+    layer = cfg.virtual_bandset_dict.get(number)
+    try:
+        valid = (layer is not None and cfg.util_qgis.get_qgis_project()
+                 .mapLayer(layer.id()) is not None)
+    except RuntimeError:
+        valid = False
+    if not valid:
+        _message('Display a color composition first.')
+        return False
+    cfg.iface.setActiveLayer(layer)
+    cfg.iface.actionLayerSaveAs().trigger()
+    return True
+
+
 def export_composition():
     """ Save the displayed composition as an RGB GeoTIFF (8 bit) with the
     same stretch as the display, and add it to the project. """

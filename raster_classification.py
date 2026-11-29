@@ -1219,6 +1219,8 @@ def connect_gui():
         'Save the displayed composition (8 bit, same stretch as the '
         'display) or all the bands with their original values')
     export_menu = QMenu(export_button)
+    export_menu.addAction('Displayed composition (QGIS export window)',
+                          cfg.composition_presets.export_composition_native)
     export_menu.addAction('Displayed composition (8 bit, stretched)',
                           cfg.composition_presets.export_composition)
     export_menu.addAction('All the bands (original values)',
