@@ -7,8 +7,6 @@
 """ Export of the displayed composition (its three bands) with the export
 window of QGIS. """
 
-import os
-
 from qgis.core import QgsProject
 
 from ..core import config as cfg
