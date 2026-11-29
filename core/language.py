@@ -195,6 +195,10 @@ EXTRA = {
     'All bands': 'Toutes les bandes',
     'Save all the bands of the band set in one GeoTIFF with their original values (no stretch), optionally cut to the map extent':
         "Enregistre toutes les bandes du jeu de bandes dans un GeoTIFF avec leurs valeurs d'origine (sans étirement), éventuellement découpées à l'emprise de la carte",
+    'Export 3 bands': 'Exporter 3 bandes',
+    'Export all bands': 'Exporter toutes les bandes',
+    '3 bands: the displayed composition with the export window of QGIS. All bands: the whole band set with the original values':
+        "3 bandes : la composition affichée avec la fenêtre d'export de QGIS. Toutes les bandes : tout le jeu de bandes avec les valeurs d'origine",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",
