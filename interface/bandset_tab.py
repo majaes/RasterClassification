@@ -443,8 +443,8 @@ def add_loaded_band_to_bandset():
     layers = cfg.util_qgis.get_qgis_project().mapLayers().values()
     layer_path_list = []
     for layer in sorted(layers, key=lambda c: c.name()):
-        if ((layer.type() == cfg.util_qgis.get_qgis_map_raster())
-                and layer.bandCount() == 1):
+        # single band rasters and rasters already composed (several bands)
+        if layer.type() == cfg.util_qgis.get_qgis_map_raster():
             item = QListWidgetItem()
             item.setCheckState(cfg.util_qt.get_unchecked())
             item.setText(layer.name())
@@ -1268,6 +1268,17 @@ def add_file_to_band_set(files):
             dock_progress.finish()
 
 
+def _file_band_count(path):
+    """ Number of bands of a raster file (1 when it cannot be read). """
+    try:
+        from osgeo import gdal
+        dataset = gdal.Open(path)
+        return max(1, dataset.RasterCount)
+    except Exception as err:
+        cfg.logger.log.error(str(err))
+        return 1
+
+
 def _add_file_to_band_set(files):
     if len(files) > 0:
         cfg.logger.log.debug('add_file_to_band_set files: %s' % str(files))
@@ -1317,10 +1328,13 @@ def _add_file_to_band_set(files):
                     QApplication.instance().processEvents()
                     if dock_progress.is_cancelled():
                         break
-                    cfg.bandset_catalog.add_band_to_bandset(
-                        path=file, bandset_number=bandset_number,
-                        raster_band=1, root_directory=root_directory
-                    )
+                    # all the bands of a file that is already composed
+                    for raster_band in range(1, _file_band_count(file) + 1):
+                        cfg.bandset_catalog.add_band_to_bandset(
+                            path=file, bandset_number=bandset_number,
+                            raster_band=raster_band,
+                            root_directory=root_directory
+                        )
         if dock_progress.is_cancelled():
             _loading_cancelled()
         else:

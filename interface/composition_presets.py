@@ -165,8 +165,17 @@ def apply_default():
     if not apply_composite(COMPOSITES[0][1], COMPOSITES[0][0], quiet=True):
         number = cfg.project_registry[cfg.reg_active_bandset_number]
         cfg.composition_layer_name = tr(COMPOSITES[0][0])
+        # a raster already composed (R, G, B in this order) is shown as it
+        # is; otherwise the first three bands are taken as blue, green, red
+        rgb = '3-2-1'
         try:
-            cfg.utils.set_rgb_color_composite('3-2-1', number)
+            bands = cfg.bandset_catalog.get_bandset_by_number(number).bands
+            if bands.shape[0] == 3 or bands['raster_band'].max() > 1:
+                rgb = '1-2-3'
+        except Exception as err:
+            cfg.logger.log.error(str(err))
+        try:
+            cfg.utils.set_rgb_color_composite(rgb, number)
         finally:
             cfg.composition_layer_name = None
     hide_custom_widgets()
