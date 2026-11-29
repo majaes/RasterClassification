@@ -406,8 +406,8 @@ def add_band_set_tab_simplified():
     table_w.horizontalHeaderItem(2).setText(
         QApplication.translate('RasterClassification', 'File path'))
     table_w.verticalHeader().setDefaultSectionSize(24)
-    # the long paths are cut on the left: the file name stays visible
-    table_w.setTextElideMode(Qt.TextElideMode.ElideLeft)
+    # the long names and paths are cut in the middle: both ends stay visible
+    table_w.setTextElideMode(Qt.TextElideMode.ElideMiddle)
     table_w.horizontalHeader().setStretchLastSection(True)
     grid_layout.addWidget(table_w, 0, 0, 1, 1)
     # connect to edited cell
@@ -417,7 +417,7 @@ def add_band_set_tab_simplified():
         str(err)
     table_w.cellChanged.connect(edited_bandset)
     cfg.util_qt.set_column_width_list(
-        table_w, [[0, 150], [1, 125]]
+        table_w, [[0, 140], [1, 150]]
     )
     cfg.logger.log.debug('add bandset simplified')
 
@@ -1066,9 +1066,6 @@ def band_set_to_table(bandset_number):
             cfg.util_qt.add_table_item(table_w, str(band['name']), c, 0)
             cfg.util_qt.add_table_item(table_w, str(band['wavelength']), c, 1)
             cfg.util_qt.add_table_item(
-                table_w, str(band['path']), c, 2, enabled=False,
-                tooltip=str(band['path']))
-            cfg.util_qt.add_table_item(
                 table_w, str(band['multiplicative_factor']), c, 2
             )
             cfg.util_qt.add_table_item(
@@ -1169,6 +1166,9 @@ def band_set_to_table_simplified():
             cfg.logger.log.debug('band name: %s' % str(band['name']))
             cfg.util_qt.add_table_item(table_w, str(band['name']), c, 0)
             cfg.util_qt.add_table_item(table_w, str(band['wavelength']), c, 1)
+            cfg.util_qt.add_table_item(
+                table_w, str(band['path']), c, 2, enabled=False,
+                tooltip=str(band['path']))
         # the wavelength column is shown only when the wavelengths are known
         # (satellite detected or chosen); with "Band order" the values are
         # just the band numbers
