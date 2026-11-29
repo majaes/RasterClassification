@@ -37,7 +37,7 @@ def add_menu_item(menu, function, icon_name, name):
             cfg.iface.mainWindow()
         )
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         action = QAction(name, cfg.iface.mainWindow())
     action.setObjectName('action')
     # noinspection PyUnresolvedReferences

@@ -209,7 +209,7 @@ def edit_bandset_date():
         try:
             date = numpy.array(date, dtype='datetime64[D]')
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             date = 'NaT'
     cfg.bandset_catalog.set_date(bandset_number=bandset_number, date=date)
     cfg.dialog.ui.bandset_date_lineEdit.blockSignals(True)
@@ -384,7 +384,7 @@ def add_band_set_tab(position=None, create_bandset_in_catalog=True):
     try:
         table_w.cellChanged.disconnect()
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     table_w.cellChanged.connect(edited_bandset)
     if cfg.dialog.ui.Band_set_tabWidget.count() == int(position):
         cfg.dialog.ui.Band_set_tabWidget.removeTab(int(position) - 1)
@@ -455,7 +455,7 @@ def add_band_set_tab_simplified():
     try:
         table_w.cellChanged.disconnect()
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     table_w.cellChanged.connect(edited_bandset)
     cfg.util_qt.set_column_width_list(
         table_w, [[0, 140], [1, 150]]
@@ -562,7 +562,7 @@ def edited_bandset(row, column):
             # create table
             band_set_to_table(bandset_number)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             band_wavelength = cfg.bandset_catalog.get_bandset(
                 bandset_number, attribute='wavelength'
             )
@@ -584,7 +584,7 @@ def edited_bandset(row, column):
                 if cfg.scp_training is not None:
                     cfg.scp_training.update_bandset()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             band_value = cfg.bandset_catalog.get_bandset(
                 bandset_number, attribute='multiplicative_factor'
             )
@@ -605,7 +605,7 @@ def edited_bandset(row, column):
                 if cfg.scp_training is not None:
                     cfg.scp_training.update_bandset()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             band_value = cfg.bandset_catalog.get_bandset(
                 bandset_number, attribute='additive_factor'
             )
@@ -664,7 +664,7 @@ def edited_bandset(row, column):
             cfg.util_qt.set_table_item(table_w, row, column, str(value))
             table_w.blockSignals(False)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             band_value = cfg.bandset_catalog.get_bandset(
                 bandset_number, attribute='date'
             )
@@ -902,7 +902,7 @@ def sort_bands_by_name():
     try:
         cfg.bandset_catalog.sort_bands_by_name(bandset_number=bandset_number)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     # create table
     band_set_to_table(bandset_number)
 
@@ -1138,7 +1138,7 @@ def band_set_to_table(bandset_number):
                 try:
                     numpy.array(date, dtype='datetime64[D]')
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     date = 'NaT'
             cfg.dialog.ui.bandset_date_lineEdit.blockSignals(True)
             cfg.dialog.ui.bandset_date_lineEdit.setText(date)
@@ -1248,7 +1248,7 @@ def change_bandset_tab(bandset_number=None):
         try:
             numpy.array(date, dtype='datetime64[D]')
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             date = 'NaT'
     cfg.dialog.ui.bandset_date_lineEdit.blockSignals(True)
     cfg.dialog.ui.bandset_date_lineEdit.setText(date)

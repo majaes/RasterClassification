@@ -26,7 +26,6 @@ import zipfile
 
 from qgis.PyQt.QtWidgets import QApplication
 # noinspection PyUnresolvedReferences
-from qgis.core import QgsApplication
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
@@ -167,7 +166,7 @@ class USGSSpectralLib:
                 link, temp_path, timeout=2
             )
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             check = False
         cfg.ui_utils.remove_progress_bar(sound=False)
         if check is False:
@@ -259,7 +258,7 @@ def unzip_library(file_path):
                             reflectance.append(value)
                             zero_standard_deviation.append(0)
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
                 elif 'Wavelengths' in file_name:
                     unzip_file = open_file.open(file_name)
                     temp_text = (
@@ -279,7 +278,7 @@ def unzip_library(file_path):
                         for b in range(1, len(file)):
                             wavelength_list.append(float(file[b]))
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
                 elif 'errorbars' in file_name:
                     unzip_file = open_file.open(file_name)
                     temp_text = (
@@ -300,7 +299,7 @@ def unzip_library(file_path):
                             value = float(file[b])
                             standard_deviation_list.append(value)
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
     if len(standard_deviation_list) == 0:
         standard_deviation_list = zero_standard_deviation
     return reflectance, wavelength_list, standard_deviation_list

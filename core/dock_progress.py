@@ -13,6 +13,7 @@ themselves when finished.
 """
 
 from qgis.PyQt.QtCore import QTimer, QObject, QEvent
+from . import config as cfg
 
 from .language import tr
 from qgis.PyQt.QtWidgets import (
@@ -91,7 +92,7 @@ def cancel():
         try:
             callback()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
 
 def is_cancelled():
@@ -252,3 +253,19 @@ def finish():
         if current == _generation[0]:
             _each(_idle)
     QTimer.singleShot(1200, hide)
+
+
+def reset():
+    """ Called when the plugin is unloaded: the event filters are removed
+    and the lists of widgets are emptied (a reload starts from zero). """
+    _active[0] = False
+    for widget in list(_filtered):
+        try:
+            widget.removeEventFilter(_blocker)
+            widget.setProperty('locked', False)
+        except RuntimeError:
+            pass
+    del _filtered[:]
+    del BOXES[:]
+    del LOCKED[:]
+    del PANELS[:]

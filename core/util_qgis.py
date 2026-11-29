@@ -24,11 +24,7 @@
 import ast
 # noinspection PyUnresolvedReferences
 from qgis.core import (
-    QgsProject, QgsVectorFileWriter, QgsLayerTreeNode, QgsMapLayer,
-    QgsRasterMinMaxOrigin, QgsContrastEnhancement, QgsRectangle, QgsPointXY,
-    QgsVectorLayer, QgsFillSymbol, QgsFeatureRequest, QgsWkbTypes,
-    QgsCoordinateReferenceSystem, QgsCategorizedSymbolRenderer,
-    QgsRendererCategory
+    QgsProject, QgsVectorFileWriter, QgsLayerTreeNode, QgsMapLayer, QgsRasterMinMaxOrigin, QgsContrastEnhancement, QgsRectangle, QgsPointXY, QgsVectorLayer, QgsFillSymbol, QgsFeatureRequest, QgsWkbTypes, QgsCategorizedSymbolRenderer, QgsRendererCategory
 )
 from qgis.PyQt.QtGui import QColor
 
@@ -85,7 +81,7 @@ def save_memory_layer_to_geopackage(memory_layer, output):
         # QGIS > 3.20
         writer = QgsVectorFileWriter.writeAsVectorFormatV3
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         # QGIS < 3.20
         writer = QgsVectorFileWriter.writeAsVectorFormatV2
     save_vector_options = QgsVectorFileWriter.SaveVectorOptions()
@@ -155,11 +151,11 @@ def read_project_variable(variable_name, value):
     try:
         value = int(value)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         try:
             value = ast.literal_eval(value)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
     return value
 
 
@@ -178,7 +174,7 @@ def remove_layer_by_name(layer_name):
     try:
         get_qgis_project().removeMapLayer(get_layer_id_by_name(layer_name))
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Remove layer from map
@@ -186,7 +182,7 @@ def remove_layer_by_layer(layer):
     try:
         get_qgis_project().removeMapLayer(layer.id())
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Create group
@@ -203,7 +199,7 @@ def set_group_visible(group_id, visible=False):
     try:
         QgsLayerTreeNode.setItemVisibilityChecked(group_id, visible)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Set group expanded
@@ -211,7 +207,7 @@ def set_group_expanded(group_id, expanded=False):
     try:
         QgsLayerTreeNode.setExpanded(group_id, expanded)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Move layer to top layers
@@ -224,7 +220,7 @@ def move_layer_to_top(layer):
         root.insertChildNode(0, layer_clone)
         parent.removeChildNode(layer)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Move layer in group
@@ -236,7 +232,7 @@ def move_layer(layer, group_name):
         group.insertLayer(0, layer)
         root.removeChildNode(layer_x)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # Set layer visible
@@ -254,7 +250,7 @@ def refresh_layer_symbology(layer):
         layer_x = root.findLayer(layer.id())
         model.refreshLayerLegend(layer_x)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         cfg.iface.layerTreeView().refreshLayerSymbology(layer.id())
 
 
@@ -271,7 +267,7 @@ def select_layer_by_name(layer_name, filter_raster=None):
                     if layer.type().value == 1:
                         return layer
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     if layer.type() == QgsMapLayer.RasterLayer:
                         return layer
     return None
@@ -399,7 +395,7 @@ def get_feature_by_id(layer, feature_id):
         feature = layer.getFeatures(feature_filter)
         return next(feature)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         return False
 
 
@@ -446,7 +442,7 @@ def set_raster_contrast_enhancement(
                 point_2 = lower_right_point
         # Error latitude or longitude exceeded limits
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             point_1 = top_left_point
             point_2 = lower_right_point
     if contrast_type == cfg.std_dev_contrast:

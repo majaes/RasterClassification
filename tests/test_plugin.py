@@ -1,0 +1,134 @@
+""" Checks of the plugin that run without the QGIS window.
+
+Run them with the Python of QGIS, from the folder that contains the
+RasterClassification folder:
+
+    python-qgis-ltr.bat -m unittest discover -s RasterClassification/tests -v
+"""
+import ast
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.dirname(HERE)
+PARENT = os.path.dirname(PLUGIN)
+for folder in (PARENT, PLUGIN):
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+NAME = os.path.basename(PLUGIN)
+
+
+def plugin_python_files():
+    for root, dirs, files in os.walk(PLUGIN):
+        rel = os.path.relpath(root, PLUGIN).replace('\\', '/')
+        if rel.startswith(('remotior_sensus', 'dev', 'releases', 'docs',
+                           'tests', '.git')):
+            continue
+        for name in files:
+            path = os.path.join(root, name)
+            if (name.endswith('.py') and 'resources_rc' not in name
+                    and not name.startswith('ui_')):
+                yield path
+
+
+class TranslationTests(unittest.TestCase):
+    def test_every_tr_text_has_a_french_translation(self):
+        language = __import__(NAME + '.core.language', fromlist=['x'])
+        missing = []
+        for path in plugin_python_files():
+            with open(path, encoding='utf-8') as handle:
+                tree = ast.parse(handle.read())
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call) or not node.args:
+                    continue
+                func = getattr(node.func, 'id', None) or getattr(
+                    node.func, 'attr', None)
+                arg = node.args[0]
+                if (func == 'tr' and isinstance(arg, ast.Constant)
+                        and isinstance(arg.value, str) and arg.value.strip()
+                        and language.lookup(arg.value) is None):
+                    missing.append('%s:%s %r' % (
+                        os.path.basename(path), node.lineno, arg.value[:50]))
+        self.assertEqual(missing, [])
+
+
+class SatelliteDetectionTests(unittest.TestCase):
+    def setUp(self):
+        self.detect = __import__(
+            NAME + '.interface.satellite_detection', fromlist=['x'])
+
+    def test_sentinel2_names(self):
+        paths = ['T32NQJ_20210511T093031_B%s.jp2' % b
+                 for b in ('02', '03', '04', '8A')]
+        self.assertEqual(self.detect.detect_satellite(paths), 'Sentinel-2')
+
+    def test_landsat_names(self):
+        paths = ['LC08_L2SP_195029_20210511_20210518_02_T1_SR_B%s.TIF' % b
+                 for b in (2, 3, 4)]
+        self.assertEqual(self.detect.detect_satellite(paths),
+                         'Landsat 8 OLI')
+
+    def test_unknown_names_give_nothing(self):
+        self.assertIsNone(self.detect.detect_satellite(['image.tif']))
+
+    def test_suggestion_from_the_number_of_bands(self):
+        self.assertEqual(self.detect.suggest_by_band_count(13), 'Sentinel-2')
+        self.assertIsNone(self.detect.suggest_by_band_count(5))
+
+
+class CustomSourceTests(unittest.TestCase):
+    def test_assets_are_split(self):
+        sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])
+        self.assertEqual(sources.parse_assets(' B02, B03 ,,B04'),
+                         ['B02', 'B03', 'B04'])
+
+
+class MultibandBandsetTests(unittest.TestCase):
+    """ A raster already composed (several bands in one file). """
+
+    def test_bands_of_one_file_and_export_values(self):
+        from osgeo import gdal
+        from qgis.PyQt.QtWidgets import QApplication
+        import remotior_sensus
+        app = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(app)
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, 'stack.tif')
+        driver = gdal.GetDriverByName('GTiff')
+        dataset = driver.Create(path, 20, 10, 3, gdal.GDT_UInt16)
+        dataset.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
+        dataset.SetProjection('EPSG:32632')
+        for band in range(3):
+            dataset.GetRasterBand(band + 1).Fill(100 * (band + 1))
+        dataset = None
+        session = remotior_sensus.Session(
+            n_processes=1, available_ram=500, temporary_directory=folder,
+            log_level=40)
+        try:
+            catalog = session.bandset_catalog()
+            catalog.create_bandset(paths=[path], bandset_number=1,
+                                   insert=False)
+            bandset = catalog.get(1)
+            self.assertEqual(bandset.get_band_count(), 3)
+            self.assertEqual(bandset.bands['raster_band'].tolist(), [1, 2, 3])
+            virtual = catalog.create_virtual_raster(bandset_number=1)
+            dialog_module = __import__(NAME + '.ui.export_dialog',
+                                       fromlist=['x'])
+            dialog = dialog_module.ExportBandsDialog(
+                virtual, ['a', 'b', 'c'], None, nodata=0, directory=folder)
+            dialog.path_edit.setText(os.path.join(folder, 'out'))
+            values = dialog.values()
+            self.assertEqual(values['bands'], [1, 2, 3])
+            self.assertEqual(values['resolution'], (10.0, 10.0))
+            self.assertFalse(values['reproject'])
+            self.assertTrue(values['path'].endswith('out.tif'))
+        finally:
+            session.close()
+
+
+if __name__ == '__main__':
+    unittest.main()

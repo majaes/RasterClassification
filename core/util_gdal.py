@@ -44,7 +44,7 @@ def read_array_block(
         if scale is None:
             scale = 1.0
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         offset = 0.0
         scale = 1.0
     offset = np.asarray(offset).astype(calc_data_type)
@@ -56,30 +56,9 @@ def read_array_block(
             ) * scale + offset
         ).astype(calc_data_type)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         return None
     return array
-
-
-# read raster
-def read_raster(raster_path):
-    _r_d = gdal.Open(raster_path, gdal.GA_ReadOnly)
-    if _r_d is None:
-        return False
-    x_count = _r_d.RasterXSize
-    y_count = _r_d.RasterYSize
-    band = _r_d.GetRasterBand(1)
-    data_type = gdal.GetDataTypeName(band.DataType)
-    calc_data_type = cfg.rs.shared_tools.data_type_conversion(data_type)
-    scale = band.GetScale()
-    if scale is not None:
-        if scale < 1 or scale > 1:
-            calc_data_type = np.float32
-    r_array = read_array_block(
-        gdal_band=band, start_column=0, start_row=0, block_columns=x_count,
-        block_rows=y_count, calc_data_type=calc_data_type
-    )
-    return r_array
 
 
 # Get pixel size of a raster
@@ -109,7 +88,7 @@ def compare_crs(first_crs, second_crs):
             same = False
         return same
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         return False
 
 
@@ -126,7 +105,7 @@ def create_vector_ogr(crs_wkt, output_path, vector_format='GPKG'):
     try:
         crs_wkt = str(crs_wkt.toWkt())
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     driver = ogr.GetDriverByName(vector_format)
     _source = driver.CreateDataSource(output_path)
     spatial_reference = osr.SpatialReference()
@@ -157,22 +136,3 @@ def open_vector(path):
     _s = ogr.Open(path)
     return _s
 
-
-# get polygon from vector and return memory layer
-def get_polygon_from_vector(vector_path, output, attribute_filter=None):
-    # open input vector
-    vector = ogr.Open(vector_path)
-    # get layer
-    try:
-        _v_layer = vector.GetLayer()
-    except Exception as err:
-        str(err)
-        return False
-    # attribute filter
-    _v_layer.SetAttributeFilter(attribute_filter)
-    d = ogr.GetDriverByName('GPKG')
-    _d_s = d.CreateDataSource(output)
-    _d_s.CopyLayer(_v_layer, _v_layer.GetName(), ['OVERWRITE=YES'])
-    _v_layer = None
-    _d_s = None
-    return output

@@ -40,66 +40,37 @@ from qgis.gui import QgsRubberBand
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
-""" Login data """
+""" Login data: only the user name is remembered (never the password) """
 
 
 # Earthdata user
 def remember_user_earthdata():
     if cfg.dialog.ui.remember_user_checkBox_3.isChecked():
-        user = cfg.dialog.ui.user_earthdata_lineEdit.text()
-        cfg.utils.encrypt_password(
-            cfg.dialog.ui.password_earthdata_lineEdit.text()
-        )
-        cfg.qgis_registry[cfg.reg_earthdata_user] = user
-        # removed
-        # cfg.qgis_registry[cfg.reg_earthdata_pass] = password
+        cfg.qgis_registry[cfg.reg_earthdata_user] = (
+            cfg.dialog.ui.user_earthdata_lineEdit.text())
 
 
 # Earthdata user checkbox
-# noinspection PyTypeChecker
 def remember_user_earthdata_checkbox():
     if cfg.dialog.ui.remember_user_checkBox_3.isChecked():
-        """
-        cfg.mx.msg_box_warning(
-            QApplication.translate('semiautomaticclassificationplugin',
-                                   'Warning'),
-            QApplication.translate('semiautomaticclassificationplugin',
-                                   'Password is stored unencrypted')
-        )
-        """
         remember_user_earthdata()
     else:
         cfg.qgis_registry[cfg.reg_earthdata_user] = ''
-        # removed
-        # cfg.qgis_registry[cfg.reg_earthdata_pass] = ''
 
 
 # Copernicus data user
 def remember_user_copernicus():
     if cfg.dialog.ui.remember_user_checkBox_5.isChecked():
-        user = cfg.dialog.ui.user_copernicus_lineEdit.text()
-        cfg.utils.encrypt_password(
-            cfg.dialog.ui.password_copernicus_lineEdit.text()
-        )
-        cfg.qgis_registry[cfg.reg_copernicus_user] = user
-        # removed
-        # cfg.qgis_registry[cfg.reg_copernicus_pass] = password
+        cfg.qgis_registry[cfg.reg_copernicus_user] = (
+            cfg.dialog.ui.user_copernicus_lineEdit.text())
 
 
 # Copernicus service data user checkbox
-# noinspection PyTypeChecker
 def remember_user_copernicus_checkbox():
     if cfg.dialog.ui.remember_user_checkBox_5.isChecked():
-        cfg.mx.msg_box_warning(
-            QApplication.translate('semiautomaticclassificationplugin',
-                                   'Warning'),
-            QApplication.translate('semiautomaticclassificationplugin',
-                                   'Password is stored unencrypted')
-        )
         remember_user_copernicus()
     else:
         cfg.qgis_registry[cfg.reg_copernicus_user] = ''
-        cfg.qgis_registry[cfg.reg_copernicus_pass] = ''
 
 
 """ Interface """
@@ -110,7 +81,7 @@ def add_rubber_polygon(upper_left_point, lower_right_point):
     try:
         clear_canvas_poly()
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     cfg.download_rubber_poly = QgsRubberBand(
         cfg.map_canvas, cfg.util_qgis.get_qgis_wkb_types().LineGeometry
     )
@@ -145,7 +116,7 @@ def clear_canvas_poly():
     try:
         cfg.download_rubber_poly.reset()
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     cfg.map_canvas.refresh()
 
 
@@ -196,7 +167,7 @@ def pointer_click_lr(point):
                 )
                 cfg.dialog.ui.UY_lineEdit_3.setText(str(point_proj.y()))
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.dialog.ui.LX_lineEdit_3.setText(str(point_proj.x()))
             cfg.dialog.ui.LY_lineEdit_3.setText(str(point_proj.y()))
         show_area()
@@ -231,7 +202,7 @@ def pointer_click_ul(point):
                 )
                 cfg.dialog.ui.LY_lineEdit_3.setText(str(point_proj.y()))
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.dialog.ui.UX_lineEdit_3.setText(str(point_proj.x()))
             cfg.dialog.ui.UY_lineEdit_3.setText(str(point_proj.y()))
         show_area()
@@ -259,7 +230,7 @@ def show_area():
         )
         add_rubber_polygon(upper_left_proj, lower_right_proj)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # show hide area radio button
@@ -270,7 +241,7 @@ def show_hide_area():
         else:
             clear_canvas_poly()
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # check all bands
@@ -326,7 +297,7 @@ def perform_query():
                 float(cfg.dialog.ui.LY_lineEdit_3.text())
             )
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.mx.msg_err_3()
             return False
     cfg.ui_utils.add_progress_bar()
@@ -713,7 +684,7 @@ def download_images(exporter=False):
             # TODO implement coordinate projection
             _extent_coordinate_list = None
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             _extent_coordinate_list = None
     else:
         virtual_download = False
@@ -822,7 +793,6 @@ def download_images(exporter=False):
                             directories = output.extra['directory_paths']
                             for n, output_raster_dic in enumerate(
                                     output_raster_lists):
-                                items = output_raster_dic.items()
                                 satellite, output_raster_list = next(
                                     iter(output_raster_dic.items()))
                                 bandset_number = cfg.project_registry[
@@ -1091,11 +1061,8 @@ def preview_in_label(image_path):
     if image_path.endswith('.jp2') and not cfg.utils.check_file(temp_image):
         cfg.utils.get_gdal_path_for_mac()
         # georeference thumbnail
-        com = ('%sgdal_translate %s %s  -of PNG'
-               % (cfg.qgis_registry[cfg.reg_gdal_path], image_path,
-                  temp_image))
-        if not cfg.system_platform.startswith('win'):
-            com = split(com)
+        com = ['%sgdal_translate' % cfg.qgis_registry[cfg.reg_gdal_path],
+               str(image_path), str(temp_image), '-of', 'PNG']
         try:
             if cfg.system_platform.startswith('win'):
                 startupinfo = subprocess.STARTUPINFO()
@@ -1109,7 +1076,7 @@ def preview_in_label(image_path):
                 sub_process = subprocess.Popen(com, shell=False)
             sub_process.wait()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
     image_path = temp_image
     label = cfg.dialog.ui.image_preview_label
     pixmap = QPixmap(image_path).scaled(300, 300)
@@ -1211,7 +1178,7 @@ def onthefly_georef_image(
                 process = subprocess.Popen(com, shell=False)
             process.wait()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
 
 # download thumbnail

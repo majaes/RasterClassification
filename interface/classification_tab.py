@@ -334,7 +334,7 @@ def run_classifier(
         try:
             mlp_batch_size = int(cfg.dialog.ui.batch_size_lineEdit.text())
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             mlp_batch_size = 'auto'
         mlp_activation = cfg.dialog.ui.activation_lineEdit.text()
         hidden_layers = cfg.dialog.ui.hidden_layers_lineEdit.text()
@@ -343,7 +343,7 @@ def run_classifier(
         except Exception as err:
             mlp_hidden_layer_sizes = [100]
             cfg.mx.msg_war_2()
-            str(err)
+            cfg.log_exception(err)
         if cfg.dialog.ui.confidence_raster_checkBox_3.isChecked() is True:
             classification_confidence = True
     # random forest
@@ -379,7 +379,7 @@ def run_classifier(
                             cfg.dialog.ui.max_features_lineEdit.text()
                         )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
         if cfg.dialog.ui.confidence_raster_checkBox_4.isChecked() is True:
             classification_confidence = True
     # spectral angle mapping
@@ -404,7 +404,7 @@ def run_classifier(
                 try:
                     svm_gamma = float(cfg.dialog.ui.gamma_lineEdit.text())
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
         if len(cfg.dialog.ui.kernel_lineEdit.text()) > 0:
             svm_kernel = cfg.dialog.ui.kernel_lineEdit.text()
         if cfg.dialog.ui.best_estimator_checkBox_3.isChecked() is True:
@@ -671,7 +671,7 @@ def run_classifier(
                         if s is not None:
                             cfg.util_qgis.add_raster_layer(s)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
     else:
         cfg.mx.msg_err_1()
         failed = True
@@ -1091,7 +1091,7 @@ def set_script():
             try:
                 mlp_batch_size = int(cfg.dialog.ui.batch_size_lineEdit.text())
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 mlp_batch_size = 'auto'
             mlp_activation = cfg.dialog.ui.activation_lineEdit.text()
             hidden_layers = cfg.dialog.ui.hidden_layers_lineEdit.text()
@@ -1100,7 +1100,7 @@ def set_script():
             except Exception as err:
                 mlp_hidden_layer_sizes = [100]
                 cfg.mx.msg_war_2()
-                str(err)
+                cfg.log_exception(err)
             if cfg.dialog.ui.confidence_raster_checkBox_3.isChecked() is True:
                 classification_confidence = True
         # random forest
@@ -1130,7 +1130,7 @@ def set_script():
                                 cfg.dialog.ui.max_features_lineEdit.text()
                             )
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
             if cfg.dialog.ui.confidence_raster_checkBox_4.isChecked() is True:
                 classification_confidence = True
         # spectral angle mapping
@@ -1155,7 +1155,7 @@ def set_script():
                     try:
                         svm_gamma = float(cfg.dialog.ui.gamma_lineEdit.text())
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
             if len(cfg.dialog.ui.kernel_lineEdit.text()) > 0:
                 svm_kernel = cfg.dialog.ui.kernel_lineEdit.text()
             if cfg.dialog.ui.best_estimator_checkBox_3.isChecked() is True:

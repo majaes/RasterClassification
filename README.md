@@ -71,6 +71,10 @@ example the Random Forest of scikit-learn) need the Python package `scikit-learn
 the plugin warns when it is missing. The *Download products* tab needs an Internet connection (Copernicus or Earthdata
 accounts); everything else works offline.
 
+Raster Classification and the Semi-Automatic Classification Plugin both use the Python module `remotior_sensus`. If you keep
+both plugins enabled, the copy loaded first by QGIS is shared: if a problem appears, keep only one of the two enabled and
+restart QGIS.
+
 ### Development and test environment
 
 | Component | QGIS 3.44 LTR | QGIS 4.0 |

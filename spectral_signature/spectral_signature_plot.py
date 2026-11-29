@@ -74,7 +74,7 @@ class SpectralSignaturePlot:
             self.ax = cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.ax
             self.ax.grid(True)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
     def press_event(self, event):
         if event.inaxes is None:
@@ -135,7 +135,7 @@ class SpectralSignaturePlot:
             self.ax.set_ylim(y_lim_min, y_lim_max)
             cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
     # move plot
     def move(self):
@@ -148,7 +148,7 @@ class SpectralSignaturePlot:
             self.ax.set_ylim(y_min + delta_y, y_max + delta_y)
             cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
     # save plot to file
     @staticmethod
@@ -184,7 +184,7 @@ class SpectralSignaturePlot:
             self.ax.set_xlim(self.x_minimum_value, self.x_maximum_value)
             self.ax.set_ylim(self.y_minimum_value, self.y_maximum_value)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         # Draw the plot
         cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
 
@@ -301,11 +301,11 @@ class SpectralSignaturePlot:
                 i.remove()
             self.filled_plots = []
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         try:
             lines = len(self.ax.lines)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             return None
         if lines > 0:
             # compatibility with matplotlib < 3.7
@@ -313,7 +313,7 @@ class SpectralSignaturePlot:
                 for i in reversed(list(range(0, lines))):
                     self.ax.lines.pop(i)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 for i in reversed(list(self.ax.lines)):
                     i.remove()
         cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
@@ -355,13 +355,13 @@ class SpectralSignaturePlot:
                 try:
                     values = ast.literal_eval(str(values).replace('nan', '0'))
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                 try:
                     standard_deviations = ast.literal_eval(
                         str(standard_deviations).replace('nan', '0')
                     )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                 if sum(standard_deviations) != 0:
                     mean_plus = [
                         v + s for v, s in zip(values, standard_deviations)
@@ -421,7 +421,7 @@ class SpectralSignaturePlot:
                 bbox_to_anchor=(0.1, 0.0, 1.1, 1.0), loc=1, borderaxespad=0.
             ).set_draggable(True)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             self.ax.legend(
                 plot_legend, plot_legend_name,
                 bbox_to_anchor=(0.1, 0.0, 1.1, 1.0), loc=1, borderaxespad=0.
@@ -438,7 +438,7 @@ class SpectralSignaturePlot:
                 self.ax.set_xlim(x_min, x_max)
                 self.ax.set_ylim(y_min, y_max)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         # Draw the plot
         cfg.spectral_plot_dlg.ui.Sig_Widget.sigCanvas.draw()
         if self.check_limits is False:
@@ -466,7 +466,7 @@ class SpectralSignaturePlot:
                 try:
                     signature_id = table.item(x, 6).text()
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     return False
                 del self.plot_catalog.catalog[signature_id]
             self.signature_list_plot_table()

@@ -23,8 +23,8 @@
 
 import multiprocessing
 import sys
-from os import path, makedirs, remove
-import ast
+import re
+from os import path, makedirs
 
 try:
     from .ui import resources_rc
@@ -38,10 +38,7 @@ global plugin_check
 
 try:
     # import the PyQt libraries
-    from qgis.PyQt.QtCore import (
-        Qt, QFileInfo, QSettings, QSize, QTranslator, QCoreApplication,
-        QDir, QDate
-    )
+    from qgis.PyQt.QtCore import Qt, QFileInfo, QSettings, QSize, QDir, QDate
     from qgis.PyQt.QtGui import QFont, QColor, QIcon
     from qgis.PyQt.QtWidgets import (
         QApplication, QHeaderView, QLineEdit, QComboBox, QPushButton, QMenu
@@ -117,193 +114,42 @@ except Exception as error:
 
 # minimum remotior sensus version
 rs_version = '0.8.0'
-lib_dir = rs_path = installed_version = remotior_sensus_2 = None
+# Remotior Sensus is bundled with the plugin (offline use): nothing is
+# downloaded at run time
+bundled_dir = lib_dir = path.dirname(path.abspath(__file__))
+# set when another plugin has already loaded its own copy of the library
+foreign_library = False
 
 
-# Remotior Sensus is bundled with the plugin (offline use): prefer it
-bundled_dir = path.dirname(path.abspath(__file__))
-if path.isfile(path.join(bundled_dir, 'remotior_sensus', '__init__.py')):
-    if bundled_dir in sys.path:
-        sys.path.remove(bundled_dir)
-    sys.path.insert(0, bundled_dir)
-
-# find remotior sensus path if existing
-for p in sys.path:
-    candidate = path.join(p, 'remotior_sensus', '__init__.py')
-    if path.isfile(candidate):
-        rs_path = candidate
-        break
-
-
-def find_library_version(library_path):
-    with open(library_path) as f:
-        tree = ast.parse(f.read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for t in node.targets:
-                if getattr(t, 'id', None) == '__version__':
-                    # noinspection PyTypeChecker
-                    return ast.literal_eval(node.value)
-    return None
-
-
-if rs_path is not None:
-    installed_version = find_library_version(rs_path)
-
-
-# download remotior sensus
-def download_library(library_directory):
-    try:
-        import requests
-        import tarfile
-        import hashlib
-
-        qgis_utils.iface.messageBar().pushMessage(
-            'Raster Classification',
-            QApplication.translate(
-                'semiautomaticclassificationplugin',
-                'Downloading Remotior Sensus package'
-            ),
-            level=Qgis.Info, duration=5
-        )
-
-        tar_name = f'remotior_sensus-{rs_version}.tar.gz'
-        tar_url = (
-            f'https://pypi.org/packages/source/r/remotior-sensus/{tar_name}'
-        )
-        tar_path = path.join(library_directory, tar_name)
-        # download metadata
-        metadata_response = requests.get(
-            f'https://pypi.org/pypi/remotior-sensus/{rs_version}/json',
-            timeout=30
-        )
-        metadata_response.raise_for_status()
-        metadata = metadata_response.json()
-        sha256_target = None
-        for file in metadata.get('urls', []):
-            if file.get('filename') == tar_name:
-                sha256_target = file['digests']['sha256']
-                break
-        if not sha256_target:
-            raise RuntimeError('SHA256 not found in PyPI metadata')
-        # download tar
-        response = requests.get(tar_url, timeout=60)
-        response.raise_for_status()
-        with open(tar_path, 'wb') as rs_file:
-            rs_file.write(response.content)
-
-        # check SHA256
-        sha256 = hashlib.sha256()
-        with open(tar_path, 'rb') as f:
-            sha256.update(f.read())
-        file_hash = sha256.hexdigest()
-        if file_hash != sha256_target:
-            remove(tar_path)
-            raise RuntimeError('SHA256 check failed')
-
-        # extract tar
-        with (tarfile.open(tar_path, 'r:gz') as tar):
-            base_dir = f'remotior_sensus-{rs_version}/src/remotior_sensus'
-            for member in tar.getmembers():
-                if not member.name.startswith(base_dir):
-                    continue
-                # check path
-                target_path = str(path.join(library_directory, member.name))
-                abs_base = path.abspath(library_directory)
-                abs_target = path.abspath(target_path)
-                if not abs_target.startswith(abs_base):
-                    raise RuntimeError('Unsafe path detected in tar archive')
-                rel_path = path.relpath(member.name, base_dir)
-                file_path = path.join(
-                    library_directory, 'remotior_sensus', rel_path
-                )
-                if member.isdir():
-                    makedirs(file_path, exist_ok=True)
-                else:
-                    makedirs(path.dirname(file_path), exist_ok=True)
-                    source_file = tar.extractfile(member)
-                    if source_file:
-                        with open(file_path, 'wb') as destination:
-                            destination.write(source_file.read())
-
-        try:
-            remove(tar_path)
-        except Exception as errr:
-            str(errr)
-        return True
-    except Exception as errr:
-        str(errr)
-        # noinspection PyTypeChecker
-        qgis_utils.iface.messageBar().pushMessage(
-            'Raster Classification', str(errr),
-            level=Qgis.Warning, duration=10
-        )
-        return False
+def version_tuple(text):
+    """ '0.10.2' -> (0, 10, 2): the versions are compared as numbers. """
+    return tuple(int(n) for n in re.findall(r'\d+', str(text)))
 
 
 try:
-    # check Remotior Sensus version
-    if installed_version is None or (
-            float(f'{installed_version[0]}.{installed_version[2]}')
-            < float(f'{rs_version[0]}.{rs_version[2]}')):
-        plugin_check = False
-        raise RuntimeError('rs version ')
-    else:
-        import remotior_sensus
-        cfg.rs_version = remotior_sensus.__version__
-        plugin_check = True
+    if path.isfile(path.join(bundled_dir, 'remotior_sensus', '__init__.py')):
+        if bundled_dir in sys.path:
+            sys.path.remove(bundled_dir)
+        sys.path.insert(0, bundled_dir)
+    import remotior_sensus
+    if version_tuple(remotior_sensus.__version__) < version_tuple(rs_version):
+        raise RuntimeError(
+            'Remotior Sensus %s is older than %s'
+            % (remotior_sensus.__version__, rs_version))
+    cfg.rs_version = remotior_sensus.__version__
+    # the library may have been imported before by another plugin (for
+    # example the Semi-Automatic Classification Plugin): it is not replaced,
+    # because that would break the other plugin
+    foreign_library = path.normcase(path.dirname(path.dirname(
+        path.abspath(remotior_sensus.__file__)))) != path.normcase(bundled_dir)
+    plugin_check = True
 except Exception as error:
-    str(error)
-    try:
-        lib_dir = bundled_dir
-        sys.path.insert(0, lib_dir)
-
-        if 'remotior_sensus' in sys.modules:
-            del sys.modules['remotior_sensus']
-        import remotior_sensus
-        # check Remotior Sensus version
-        if (float(f'{remotior_sensus.__version__[0]}.'
-                  f'{remotior_sensus.__version__[2]}')
-                < float(f'{rs_version[0]}.{rs_version[2]}')):
-            raise RuntimeError('rs version ')
-        cfg.rs_version = remotior_sensus.__version__
-        plugin_check = True
-    except Exception as error:
-        str(error)
-        # download library
-        d_lib = download_library(lib_dir)
-        if d_lib:
-            try:
-                sys.path.insert(0, lib_dir)
-                if 'remotior_sensus' in sys.modules:
-                    del sys.modules['remotior_sensus']
-                import remotior_sensus
-                cfg.rs_version = remotior_sensus.__version__
-                plugin_check = False
-                qgis_utils.iface.messageBar().pushMessage(
-                    'Raster Classification',
-                    QApplication.translate(
-                        'semiautomaticclassificationplugin',
-                        'Please, restart QGIS for executing the '
-                        'Raster Classification'
-                    ),
-                    level=Qgis.Info, duration=20
-                )
-            except Exception as error:
-                str(error)
-                plugin_check = False
-                qgis_utils.iface.messageBar().pushMessage(
-                    'Raster Classification',
-                    'Unable to load Remotior Sensus',
-                    level=Qgis.Critical
-                )
-        else:
-            plugin_check = False
-            qgis_utils.iface.messageBar().pushMessage(
-                'Raster Classification',
-                'Unable to load Remotior Sensus',
-                level=Qgis.Critical
-            )
+    plugin_check = False
+    qgis_utils.iface.messageBar().pushMessage(
+        'Raster Classification',
+        'Unable to load Remotior Sensus: %s' % error,
+        level=Qgis.Critical
+    )
 
 
 try:
@@ -311,7 +157,7 @@ try:
     # force spawn
     multiprocessing.set_start_method('spawn', force=True)
 except Exception as error:
-    str(error)
+    cfg.log_exception(error)
 
 
 # noinspection PyPep8Naming
@@ -325,6 +171,15 @@ class RasterClassification:
                 'The installed version of Raster Classification '
                 'requires Qt6. Please install a QGIS version with Qt6.',
                 level=Qgis.Critical
+            )
+        if plugin_check and foreign_library:
+            qgis_utils.iface.messageBar().pushMessage(
+                'Raster Classification',
+                'Remotior Sensus was already loaded by another plugin '
+                '(for example the Semi-Automatic Classification Plugin): '
+                'its copy is used. If a problem appears, keep only one of '
+                'the two plugins enabled and restart QGIS.',
+                level=Qgis.Warning, duration=15
             )
         if plugin_check:
             # import modules
@@ -345,7 +200,7 @@ class RasterClassification:
                     spectral_signature_plot, signature_importer
                 )
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 spectral_signature_plot = None
                 signature_importer = None
             # system information
@@ -378,7 +233,7 @@ class RasterClassification:
                                 level=Qgis.Info
                             )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
             elif cfg.system_platform.startswith('darwin'):
                 try:
                     python_path = path.abspath(
@@ -404,7 +259,7 @@ class RasterClassification:
                                 level=Qgis.Info
                             )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
             # reference to QGIS interface
             cfg.iface = iface
             # reference to map canvas
@@ -435,7 +290,7 @@ class RasterClassification:
                 # welcome dialog
                 cfg.widget_dialog = WidgetDialog()
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 qgis_utils.iface.messageBar().pushMessage(
                     'Raster Classification',
                     QApplication.translate(
@@ -461,7 +316,7 @@ class RasterClassification:
                 cfg.image_conversion = image_conversion_tab
                 interface_check = True
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 message = cfg.settings.test_all_dependencies()
                 qgis_utils.iface.messageBar().pushMessage(
                     'Raster Classification', message,
@@ -497,7 +352,7 @@ class RasterClassification:
                     cfg.dialog.setFont(font)
                     cfg.dialog.ui.menu_treeWidget.setFont(font)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                 registry_keys()
                 # the panel is the only interface
                 cfg.simplified = True
@@ -516,7 +371,7 @@ class RasterClassification:
                         messages_callback=cfg.mx, log_stream_handler=False
                     )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     qgis_utils.iface.messageBar().pushMessage(
                         'Raster Classification',
                         QApplication.translate(
@@ -572,7 +427,7 @@ class RasterClassification:
                 cfg.iface.addToolBarIcon(show_action)
                 cfg.show_action = show_action
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 qgis_utils.iface.messageBar().pushMessage(
                     'Raster Classification',
                     QApplication.translate(
@@ -602,7 +457,7 @@ class RasterClassification:
                     + str(remotior_sensus.__version__) + ')'
                 )
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 cfg.dialog.ui.plugin_version_label.setText(
                     semiautomatic_class_version()
                 )
@@ -676,7 +531,7 @@ class RasterClassification:
                     4, QHeaderView.ResizeMode.Stretch
                 )
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             # passwords
             cfg.dialog.ui.smtp_password_lineEdit.setEchoMode(
                 QLineEdit.EchoMode.Password
@@ -703,7 +558,7 @@ class RasterClassification:
                     3, QHeaderView.ResizeMode.Stretch
                 )
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             # product download tab
             cfg.util_qt.set_column_width_list(
                 cfg.dialog.ui.download_images_tableWidget,
@@ -819,23 +674,8 @@ class RasterClassification:
                 cfg.dialog.ui.smtp_user_lineEdit.setText(
                     cfg.qgis_registry[cfg.reg_smtp_user]
                 )
-                # removed
-                """
-                if len(cfg.qgis_registry[cfg.reg_smtp_pass]) > 0:
-                    smtp_pass = cfg.utils.decrypt_password(
-                        cfg.qgis_registry[cfg.reg_smtp_pass].decode('UTF-8')
-                    )
-                    cfg.dialog.ui.smtp_password_lineEdit.setText(
-                        smtp_pass.decode('UTF-8')
-                    )
-                    cfg.qgis_registry[
-                        cfg.reg_smtp_pass] = cfg.utils.encrypt_password(
-                        smtp_pass.decode('UTF-8')
-                    )
-                    cfg.smtp_pass = (smtp_pass.decode('UTF-8'))
-                """
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             cfg.smtp_user = cfg.qgis_registry[
                 cfg.reg_smtp_user]
             cfg.smtp_recipients = cfg.qgis_registry[
@@ -847,35 +687,15 @@ class RasterClassification:
                 cfg.dialog.ui.user_earthdata_lineEdit.setText(
                     cfg.qgis_registry[cfg.reg_earthdata_user]
                 )
-                """
-                if cfg.qgis_registry[cfg.reg_earthdata_pass] is not None:
-                    earthdata_pass = cfg.utils.decrypt_password(
-                        cfg.qgis_registry[
-                            cfg.reg_earthdata_pass].decode('UTF-8')
-                    )
-                    cfg.dialog.ui.password_earthdata_lineEdit.setText(
-                        earthdata_pass.decode('UTF-8')
-                    )
-                """
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             try:
                 # set copernicus user and password
                 cfg.dialog.ui.user_copernicus_lineEdit.setText(
                     cfg.qgis_registry[cfg.reg_copernicus_user]
                 )
-                """
-                if cfg.qgis_registry[cfg.reg_copernicus_pass] is not None:
-                    copernicus_pass = cfg.utils.decrypt_password(
-                        cfg.qgis_registry[
-                            cfg.reg_copernicus_pass].decode('UTF-8')
-                    )
-                    cfg.dialog.ui.password_copernicus_lineEdit.setText(
-                        copernicus_pass.decode('UTF-8')
-                    )
-                """
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             cfg.dialog.ui.dateEdit_to.setDate(QDate.currentDate())
             cfg.dialog.ui.dateEdit_from.setDate(
                 QDate.currentDate().addDays(-365)
@@ -886,7 +706,7 @@ class RasterClassification:
                         cfg.rs.configurations.product_description.keys()):
                     cfg.dialog.ui.landsat_satellite_combo.addItem(product)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 # backward compatibility remotior sensus < 0.2
                 for product in cfg.rs.configurations.product_list:
                     cfg.dialog.ui.landsat_satellite_combo.addItem(product)
@@ -897,7 +717,7 @@ class RasterClassification:
                     cfg.dialog.ui.landsat_satellite_combo.addItem(
                         source['name'])
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             # add color list to combo
             cfg.usgs_spectral_lib.add_spectral_library_to_combo()
             # bandset virtual raster
@@ -972,16 +792,25 @@ class RasterClassification:
                 try:
                     cfg.logger.log.error(str(err))
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
             try:
                 language.uninstall()
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
+            try:
+                # running tasks, event filters and the map tool signal
+                for task in list(cfg.composition_presets.TASKS):
+                    task.cancel()
+                dock_progress.reset()
+                cfg.map_canvas.mapToolSet.disconnect(
+                    cfg.classification.map_tool_changed)
+            except Exception as err:
+                cfg.log_exception(err)
             try:
                 cfg.logger.log.debug('unload')
                 cfg.rs.close()
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             try:
                 rs_dir = ('%s/python/plugins/%s' % (
                             QFileInfo(
@@ -990,7 +819,7 @@ class RasterClassification:
                           )
                 sys.path.remove(rs_dir)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             try:
                 if cfg.show_action is not None:
                     qgis_utils.iface.removePluginMenu(
@@ -998,7 +827,7 @@ class RasterClassification:
                     qgis_utils.iface.removeToolBarIcon(cfg.show_action)
                     cfg.show_action = None
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             try:
                 if cfg.dock_class_simpl_dlg is not None:
                     qgis_utils.iface.removeDockWidget(cfg.dock_class_simpl_dlg)
@@ -1009,7 +838,7 @@ class RasterClassification:
                 """
             # remove temp files
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 if plugin_check:
                     qgis_utils.iface.messageBar().pushMessage(
                         'Raster Classification',
@@ -1081,7 +910,7 @@ def get_temporary_directory():
         try:
             makedirs(temp_dir)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.util_qt.write_registry_keys(cfg.reg_temp_dir, temp_dir)
             cfg.temp_dir = str(QDir.tempPath() + '/' + cfg.temp_dir_name)
             temp_dir = cfg.temp_dir

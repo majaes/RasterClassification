@@ -12,8 +12,7 @@ only placed in new groups. The login page goes to the Settings tab. """
 from qgis.PyQt.QtCore import Qt
 from .collapsible import CollapsibleBox
 from qgis.PyQt.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QScrollArea,
-    QFrame, QSizePolicy
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QScrollArea, QFrame, QSizePolicy
 )
 
 

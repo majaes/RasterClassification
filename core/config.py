@@ -292,3 +292,12 @@ scatter_color_map = [
     'PuBuGn', 'PuRd', 'Purples', 'RdPu', 'Reds', 'YlGn', 'YlGnBu', 'YlOrBr',
     'YlOrRd'
 ]
+
+
+def log_exception(err):
+    """ Write in the log an error that is not shown to the user; it never
+    raises (the logger may not exist yet). """
+    try:
+        logger.log.debug('%s: %s' % (type(err).__name__, err))
+    except Exception:
+        pass

@@ -36,8 +36,8 @@ from qgis.PyQt.QtWidgets import (
 # sound for Windows
 try:
     import winsound
-except Exception as error:
-    str(error)
+except Exception:
+    pass
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 from . import dock_progress
@@ -59,7 +59,7 @@ class UiUtils:
         try:
             UiUtils.progress_bar.setValue(0)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             self.create_progress_bar(main_message, message)
         # disable map canvas render for speed
         cfg.map_canvas.setRenderFlag(False)
@@ -166,12 +166,12 @@ class UiUtils:
                 UiUtils.msg_label.setText(text)
                 UiUtils.progress_bar.setValue(step)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             if process is not None:
                 try:
                     UiUtils.msg_label_main.setText(str(process))
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
         elif failed:
             pass
         elif end:
@@ -196,12 +196,12 @@ class UiUtils:
                 UiUtils.msg_label.setText(text)
                 UiUtils.progress_bar.setValue(step)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
             try:
                 if process is not None:
                     UiUtils.msg_label_main.setText(str(process))
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
         else:
             if not percentage and percentage is not None:
                 percentage = -25
@@ -235,7 +235,7 @@ class UiUtils:
                         )
                         UiUtils.remaining = remaining
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
                         remaining = ''
                 else:
                     remaining = UiUtils.remaining
@@ -253,12 +253,12 @@ class UiUtils:
                 if process is not None:
                     UiUtils.msg_label_main.setText(str(process))
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
                 if process is not None:
                     try:
                         UiUtils.msg_label_main.setText(str(process))
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
 
     # remove progress bar and cancel button
     # noinspection PyTypeChecker
@@ -268,7 +268,7 @@ class UiUtils:
         try:
             cfg.iface.messageBar().popWidget(UiUtils.widget_bar)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         UiUtils.progress_bar = None
         self.set_interface(True)
         cfg.iface.messageBar().findChildren(QToolButton)[0].setHidden(False)
@@ -325,7 +325,7 @@ class UiUtils:
                     server.sendmail(cfg.smtp_user, tolist, msg)
                     server.quit()
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
 
     # finish sound
     @staticmethod
@@ -336,7 +336,7 @@ class UiUtils:
                 beeps(600, 0.3)
                 beeps(700, 0.5)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
 
     # finish sound
     @staticmethod
@@ -346,7 +346,7 @@ class UiUtils:
                 beeps(700, 0.2)
                 beeps(700, 0.1)
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
 
 
 # beep sound

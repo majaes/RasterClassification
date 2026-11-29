@@ -16,7 +16,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_DIR = "RasterClassification"
-EXCLUDED = re.compile(r"^(dev|releases|debug|docs)/|(^|/)\.[^/]*$|^(Makefile|DEVELOPMENT\.md)$")
+EXCLUDED = re.compile(r"^(dev|releases|debug|docs|tests)/|(^|/)\.[^/]*$|^(Makefile|DEVELOPMENT\.md)$")
 
 
 def version():

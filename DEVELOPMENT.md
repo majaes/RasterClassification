@@ -34,6 +34,14 @@ Renaming them is possible but would break old translations, files or projects.
 The code imports Qt only through `qgis.PyQt`, so the same files run on QGIS 3.34+ (Qt 5) and QGIS 4 (Qt 6). Do not
 import `PyQt5` or `PyQt6` directly.
 
+## Tests
+
+The checks in `tests/` (translations, satellite detection, multiband band sets, export window values) run with the Python of QGIS, from the folder that contains `RasterClassification`:
+
+```
+python-qgis-ltr.bat -m unittest discover -s RasterClassification/tests -v
+```
+
 ## Build the zip
 
 From the repository root:

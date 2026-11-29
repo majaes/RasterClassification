@@ -21,42 +21,21 @@
 # If not, see <https://www.gnu.org/licenses/>.
 
 
-import base64
 import ctypes
 import datetime
-import json
 import os
 import random
-import subprocess
-import time
 from pathlib import Path
-import numpy as np
 
-try:
-    from packaging.version import parse
-except Exception as error:
-    str(error)
-
-from qgis.PyQt.QtCore import Qt, QUrl, QByteArray
-from qgis.PyQt.QtGui import QColor, QDesktopServices
-from qgis.PyQt.QtNetwork import QNetworkRequest
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QApplication
 # noinspection PyUnresolvedReferences
-from qgis.core import (
-    QgsNetworkAccessManager, QgsSymbol,
-    QgsRendererCategory, QgsCategorizedSymbolRenderer,
-    QgsPalettedRasterRenderer, QgsCoordinateReferenceSystem, QgsProject
-)
+from qgis.core import QgsPalettedRasterRenderer
 
 try:
     from osgeo import ogr, osr
-except Exception as error:
-    str(error)
-
-try:
-    from scipy.spatial.distance import cdist
-except Exception as error:
-    str(error)
+except Exception:
+    pass
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
@@ -69,24 +48,6 @@ cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
 
 
-
-
-""" encrypt functions """
-
-
-# encrypt password
-def encrypt_password(password):
-    e = base64.b64encode(bytes(password, 'utf-8'))
-    return str(e)
-
-
-# decrypt password
-def decrypt_password(password):
-    if password is not None:
-        d = base64.b64decode(password)
-        return d
-    else:
-        return ''
 
 
 """ time functions """
@@ -302,19 +263,19 @@ def project_qgis_point_coordinates(
             input_sr.ImportFromWkt(input_coordinates.toWkt())
         except Exception as err:
             input_sr.ImportFromWkt(input_coordinates)
-            str(err)
+            cfg.log_exception(err)
         output_sr = osr.SpatialReference()
         try:
             output_sr.ImportFromWkt(output_coordinates.toWkt())
         except Exception as err:
             output_sr.ImportFromWkt(output_coordinates)
-            str(err)
+            cfg.log_exception(err)
         # required by GDAL 3 coordinate order
         try:
             input_sr.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
             output_sr.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         # Coordinate Transformation
         transformation = osr.CoordinateTransformation(input_sr, output_sr)
         point_proj = ogr.Geometry(ogr.wkbPoint)
@@ -325,7 +286,7 @@ def project_qgis_point_coordinates(
         )
         return point_qgis
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         return False
 
 
@@ -372,7 +333,7 @@ def set_rgb_color_composite(composite=None, bandset_number=None):
                             rgb_list.remove('-')
                             rgb_list.insert(0, '-')
                         except Exception as err:
-                            str(err)
+                            cfg.log_exception(err)
                             rgb_list = list(
                                 set(cfg.project_registry[cfg.reg_rgb_list])
                             )
@@ -533,7 +494,7 @@ def read_project_variables():
                 bandset_number=bandset_number, xml_path=xml_file
             )
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         cfg.bst.band_set_to_table(bandset_number)
     active_bandset_number = 1
     cfg.project_registry[cfg.reg_active_bandset_number] = 1
@@ -593,7 +554,7 @@ def find_available_ram():
             cfg.qgis_registry[cfg.reg_ram_value]
         )
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 # find available processors
@@ -602,7 +563,7 @@ def find_available_processors():
         threads = os.cpu_count()
         cfg.dialog.ui.CPU_spinBox.setValue(int((threads + 1) / 2))
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         cfg.dialog.ui.CPU_spinBox.setValue(2)
 
 
@@ -655,20 +616,9 @@ def absolute_to_relative(path, root=None):
     try:
         relative = p.relative_to(root)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         relative = p
     return relative.as_posix()
-
-
-# absolute path
-def relative_to_absolute_path(path, root=None):
-    if root is None:
-        absolute = path
-    else:
-        absolute = '/'.join([root, path]).replace('\\', '/').replace(
-            '//', '/'
-        ).replace('/\\', '/').replace('//', '/')
-    return absolute
 
 
 # Try to get GDAL for macOS

@@ -236,6 +236,7 @@ EXTRA = {
     'Cubic': 'Cubique',
     'Resampling': 'Rééchantillonnage',
     'Used when the CRS or the resolution changes; nearest neighbour keeps the original values': "Utilisé quand le SCR ou la résolution change ; le plus proche voisin conserve les valeurs d'origine",
+    'The address must start with http:// or https://': "L'adresse doit commencer par http:// ou https://",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",

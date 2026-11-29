@@ -23,6 +23,7 @@
 
 # Import PyQt libraries
 from qgis.PyQt.QtWidgets import QWidget, QGridLayout
+from ..core import config as cfg
 
 # Import FigureCanvas
 try:
@@ -30,7 +31,7 @@ try:
 
     matplotlib.use('Qt5Agg')
 except Exception as error:
-    str(error)
+    cfg.log_exception(error)
 try:
     from matplotlib.backends.backend_qt5agg import (
         FigureCanvasQTAgg as FigCanvas
@@ -38,7 +39,7 @@ try:
     # Import Figure
     from matplotlib.figure import Figure
 except Exception as error:
-    str(error)
+    cfg.log_exception(error)
     FigCanvas = QWidget
 
 
@@ -57,7 +58,7 @@ class SigCanvas(FigCanvas):
             self.ax.set_xticks([])
             self.ax.set_yticks([])
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
 
 class SigWidget2(QWidget):
@@ -76,4 +77,4 @@ class SigWidget2(QWidget):
             # Set layout
             self.setLayout(self.gridLayout)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)

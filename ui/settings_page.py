@@ -9,9 +9,7 @@ sources added by the user) and credits. """
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QPushButton,
-    QLabel, QLineEdit, QTableWidget, QTableWidgetItem, QAbstractItemView,
-    QHeaderView, QButtonGroup, QScrollArea, QFrame, QSizePolicy
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QLabel, QLineEdit, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView, QButtonGroup, QScrollArea, QFrame, QSizePolicy
 )
 from qgis.PyQt.QtGui import QColor
 from qgis.core import QgsApplication, QgsTask
@@ -170,7 +168,7 @@ class SettingsPage(QScrollArea):
         try:
             names = list(cfg.rs.configurations.product_description.keys())
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         names = [n for n in names if n not in custom] + list(custom)
         return [(n, custom_sources.check_address(n, custom.get(n)),
                  custom.get(n)) for n in names]
@@ -223,6 +221,10 @@ class SettingsPage(QScrollArea):
             self._message(tr('Fill the name, the address and the '
                              'collection.'), warning=True)
             return
+        if not url.lower().startswith(('http://', 'https://')):
+            self._message(tr('The address must start with http:// or '
+                             'https://'), warning=True)
+            return
         existing = [n for n, _a, _c in self._all_sources()]
         if name.casefold() in [n.casefold() for n in existing]:
             self._message(tr('The source "%s" already exists.') % name,
@@ -237,7 +239,7 @@ class SettingsPage(QScrollArea):
         try:
             cfg.dialog.ui.landsat_satellite_combo.addItem(name)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         for edit in (self.edit_name, self.edit_url, self.edit_collection,
                      self.edit_assets):
             edit.clear()

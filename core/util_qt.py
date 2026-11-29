@@ -25,10 +25,9 @@ from os import path
 import ast
 
 from qgis.PyQt.QtCore import Qt, QSettings
-from qgis.PyQt.QtGui import QFont, QColor
+from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtWidgets import (
-    QApplication, QWidget, QColorDialog, QFileDialog,
-    QTableWidgetItem, QTableWidgetSelectionRange, QMessageBox
+    QApplication, QWidget, QColorDialog, QFileDialog, QTableWidgetItem, QMessageBox
 )
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
@@ -40,11 +39,11 @@ def read_registry_keys(key, default_value):
     try:
         value = int(value)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         try:
             value = ast.literal_eval(value)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
     return value
 
 

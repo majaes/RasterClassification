@@ -21,12 +21,11 @@
 # If not, see <https://www.gnu.org/licenses/>.
 
 
-from qgis.PyQt.QtCore import (Qt, QFileInfo, QSettings, qVersion, QCoreApplication,
-                          QTranslator)
+from qgis.PyQt.QtCore import (
+    Qt, QFileInfo, QSettings, QCoreApplication, QTranslator
+)
 from qgis.PyQt.QtWidgets import (
-    QDialog, QDockWidget, QTabWidget, QWidget, QVBoxLayout, QHBoxLayout,
-    QGridLayout, QLabel, QPushButton, QSpacerItem, QSizePolicy,
-    QGroupBox, QFrame, QScrollArea
+    QDialog, QDockWidget, QTabWidget, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QSpacerItem, QSizePolicy, QFrame, QScrollArea
 )
 # noinspection PyUnresolvedReferences
 from qgis.core import QgsApplication
@@ -49,7 +48,7 @@ try:
         str(__name__).split('.')[0] + '.core.config', fromlist=['']
     )
 except Exception as error:
-    str(error)
+    cfg.log_exception(error)
 
 
 # create the dialog
@@ -60,7 +59,7 @@ class RasterClassificationDialog(QDialog):
         try:
             self.setWindowFlags(Qt.WindowType.Window)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             return
         # initialize plugin directory
         self.plugin_dir = QFileInfo(
@@ -139,7 +138,7 @@ class DockClassSimplifiedDialog(QDockWidget):
                 QgsApplication.qgisUserDatabaseFilePath()
             ).path() + '/python/plugins/RasterClassification'
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             return
         # locale name
         self.locale_name = QSettings().value('locale/userLocale')[0:2]
@@ -374,7 +373,7 @@ class DockClassSimplifiedDialog(QDockWidget):
             if page is not None:
                 page.retranslate()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
     @staticmethod
     def _scroll_page(widget):
@@ -493,7 +492,7 @@ class DockClassSimplifiedDialog(QDockWidget):
             grid_processing.addWidget(ui.button_classification, 2, 2, 1, 2)
             grid_processing.addWidget(ui.classification_progress, 3, 0, 1, 4)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
 
 
@@ -530,6 +529,6 @@ class WidgetDialog(QDialog):
         try:
             self.setWindowFlags(Qt.WindowType.Window)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         self.ui = Ui_SCP_Widget()
         self.ui.setupUi(self)

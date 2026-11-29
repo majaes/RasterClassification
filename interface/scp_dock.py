@@ -22,14 +22,12 @@
 
 
 from copy import deepcopy
-from datetime import datetime, timedelta
 import shutil
 import zipfile
 
 import numpy
-from qgis.PyQt.QtCore import Qt, QPoint, QPointF, QMetaType
-from qgis.PyQt.QtGui import (QColor, QFont, QCursor, QIcon, QPixmap, QPainter,
-                         QPolygonF, QAction)
+from qgis.PyQt.QtCore import Qt, QPointF, QMetaType
+from qgis.PyQt.QtGui import QColor, QFont, QCursor, QIcon, QPolygonF, QAction
 from qgis.PyQt.QtWidgets import (
     QTreeWidget, QTreeWidgetItem, QAbstractItemView, QCompleter, QMenu,
     QApplication, QHeaderView
@@ -47,12 +45,12 @@ from ..core import dock_progress
 
 try:
     from remotior_sensus.core.spectral_signatures import (
-        SpectralSignaturesCatalog, SpectralSignaturePlot, generate_signature_id
+        SpectralSignaturesCatalog
     )
     from remotior_sensus.util import raster_vector
 except Exception as error:
     SpectralSignaturesCatalog = str
-    str(error)
+    cfg.log_exception(error)
 
 
 """ Class to manage signature catalog buffer """
@@ -82,7 +80,7 @@ class SignatureCatalogBuffer:
                         self.buffer[-self.max_size].temporary_file
                     )
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                 self.buffer[-self.max_size] = None
         # remove redo keys
         for i in range(1, self.max_size + 1):
@@ -97,7 +95,7 @@ class SignatureCatalogBuffer:
                             self.buffer[i].temporary_file
                         )
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
                 # remove redo keys
                 self.buffer[i] = None
                 cfg.dock_class_simpl_dlg.ui.redo_save_Button.setEnabled(
@@ -180,7 +178,7 @@ class TrainingVectorLayer:
                 try:
                     project.removeMapLayer(cfg.scp_training.layer)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
             cfg.scp_training = None
             cfg.project_registry[cfg.reg_training_input_path] = ''
             cfg.dock_class_simpl_dlg.ui.trainingFile_lineEdit.setText('')
@@ -267,7 +265,7 @@ class TrainingVectorLayer:
                 self.signature_catalog.bandset = bandset_x
                 cfg.mx.msg_inf_7()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
 
     # save signature catalog to file
     def project_saved(self):
@@ -285,7 +283,7 @@ class TrainingVectorLayer:
         try:
             project.removeMapLayer(self.layer)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         cfg.map_canvas.setRenderFlag(False)
         cfg.map_canvas.setRenderFlag(True)
         self.signature_catalog_buffer = None
@@ -378,7 +376,7 @@ class TrainingVectorLayer:
                 project.removeMapLayer(self.layer)
                 self.vector = None
             except Exception as err:
-                str(err)
+                cfg.log_exception(err)
         if self.signature_catalog is not None:
             cfg.logger.log.debug(
                 'self.signature_catalog.geometry_file: %s'
@@ -672,7 +670,7 @@ class TrainingVectorLayer:
                     cat = self.signature_catalog
                     del cat.macroclasses_color_string[old_value]
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
             # set macroclass in geometry
             expression = '"%s" = \'%s\'' % (
                 cfg.rs.configurations.uid_field_name, signature_id
@@ -694,7 +692,7 @@ class TrainingVectorLayer:
                 list(self.class_dock_tree.values()).index(item)]
             macroclass_id = False
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             try:
                 macroclass_id = list(self.macroclass_dock_tree.keys())[
                     list(self.macroclass_dock_tree.values()).index(item)]
@@ -724,7 +722,7 @@ class TrainingVectorLayer:
                 try:
                     value = int(value)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     item.setData(column, old_value)
                     value = old_value
                 if old_value != value:
@@ -757,7 +755,7 @@ class TrainingVectorLayer:
                                 cat = self.signature_catalog
                                 del cat.macroclasses_color_string[old_value]
                             except Exception as err:
-                                str(err)
+                                cfg.log_exception(err)
                         # set macroclass in geometry
                         expression = '"%s" = \'%s\'' % (
                             cfg.rs.configurations.uid_field_name, signature_id
@@ -784,7 +782,7 @@ class TrainingVectorLayer:
                 try:
                     value = int(value)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     item.setData(column, old_value)
                     value = old_value
                 if old_value != value:
@@ -815,7 +813,7 @@ class TrainingVectorLayer:
                             cat = self.signature_catalog
                             del cat.macroclasses_color_string[old_value]
                         except Exception as err:
-                            str(err)
+                            cfg.log_exception(err)
                     # set macroclass in geometry
                     expression = '"%s" = \'%s\'' % (
                         'macroclass_id', old_value
@@ -838,7 +836,7 @@ class TrainingVectorLayer:
                 try:
                     value = int(value)
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     item.setData(column, old_value)
                     value = old_value
                 if old_value != value:
@@ -893,7 +891,6 @@ class TrainingVectorLayer:
             self.roi_signature_table_tree()
         else:
             # info completer
-            class_info = self.signature_catalog.table.class_name.tolist()
             macroclass_info = self.signature_catalog.macroclasses.values()
             macroclass_info_completer(macroclass_info)
 
@@ -909,7 +906,7 @@ class TrainingVectorLayer:
                 list(self.class_dock_tree.values()).index(item)]
             macroclass_id = False
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             macroclass_id = list(self.macroclass_dock_tree.keys())[
                 list(self.macroclass_dock_tree.values()).index(item)]
             signature_id = False
@@ -991,7 +988,7 @@ class TrainingVectorLayer:
                         list(self.class_dock_tree.values()).index(item)]
                     macroclass_id = False
                 except Exception as err:
-                    str(err)
+                    cfg.log_exception(err)
                     macroclass_id = list(self.macroclass_dock_tree.keys())[
                         list(self.macroclass_dock_tree.values()).index(item)]
                     signature_id = False
@@ -1072,7 +1069,7 @@ class TrainingVectorLayer:
                 color_string=random_color
             )
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.mx.msg_err_6()
             cfg.logger.log.error('signature ids: %s' % (str(ids)))
 
@@ -1099,7 +1096,7 @@ class TrainingVectorLayer:
                             shutil.copyfileobj(unzip_file, unzip_temp_text)
                         unzip_temp_text.close()
                     except Exception as err:
-                        str(err)
+                        cfg.log_exception(err)
                     break
         self.signature_catalog.import_vector(
             file_path=file_path,
@@ -1127,7 +1124,7 @@ class TrainingVectorLayer:
             )
             self.roi_signature_table_tree()
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
             cfg.mx.msg_err_6()
             cfg.logger.log.error('import_csv_file: %s' % (str(file_path)))
 
@@ -1541,7 +1538,7 @@ def add_menu_item(menu, function, icon_name, name, tooltip=''):
             ), name, cfg.iface.mainWindow()
         )
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         action = QAction(name, cfg.iface.mainWindow())
     action.setObjectName('action')
     action.setToolTip(tooltip)
@@ -1731,7 +1728,7 @@ def add_roi_polygon_to_map(source_layer, feature_id):
         )
         color.setAlpha(value)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         color.setAlpha(100)
     feature = cfg.util_qgis.get_feature_by_id(source_layer, feature_id)
     cfg.roi_map_polygon = QgsHighlight(
@@ -1742,7 +1739,7 @@ def add_roi_polygon_to_map(source_layer, feature_id):
     try:
         cfg.roi_map_polygon.setFillColor(color)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
     cfg.map_canvas.refresh()
     cfg.roi_map_polygon.show()
     cfg.ctrl_click = None
@@ -1754,7 +1751,7 @@ def clear_scp_dock_rubber():
         try:
             cfg.map_canvas.scene().removeItem(point)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
     cfg.roi_points = []
     cfg.scp_dock_rubber_roi.hide()
     cfg.scp_dock_rubber_roi.reset()
@@ -2220,7 +2217,7 @@ def delete_last_roi():
     try:
         add_roi_polygon_to_map(cfg.temporary_roi, 1)
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
 
 
 
@@ -2349,7 +2346,7 @@ def open_signature_catalog_file(file_path=None, bandset_number=None):
         try:
             project.removeMapLayer(cfg.scp_training.layer)
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
     # load vector in QGIS
     cfg.scp_training = TrainingVectorLayer(
         signature_catalog=signature_catalog, output_path=file_path

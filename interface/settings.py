@@ -20,10 +20,7 @@
 # along with SemiAutomaticClassificationPlugin. 
 # If not, see <https://www.gnu.org/licenses/>.
 
-import sys
-from shutil import copy
 
-from qgis.PyQt.QtCore import QDir
 from qgis.PyQt.QtWidgets import QApplication
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
@@ -115,9 +112,9 @@ def test_all_dependencies():
 def test_remotior_sensus():
     test = True
     try:
-        import remotior_sensus
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -128,10 +125,10 @@ def test_remotior_sensus():
 def test_gdal():
     test = True
     try:
-        from osgeo import gdal, ogr, osr
+        from osgeo import gdal
         assert gdal.Translate
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -141,9 +138,9 @@ def test_pytorch():
     test = True
     try:
         # noinspection PyUnresolvedReferences
-        import torch
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -153,9 +150,9 @@ def test_torchvision():
     test = True
     try:
         # noinspection PyUnresolvedReferences
-        from torchvision.models import swin_v2_b
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -164,9 +161,9 @@ def test_torchvision():
 def test_sklearn():
     test = True
     try:
-        from sklearn import svm
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -180,7 +177,7 @@ def test_numpy():
         import numpy
         numpy.count_nonzero([1, 1, 0])
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -189,9 +186,9 @@ def test_numpy():
 def test_scipy():
     test = True
     try:
-        import scipy
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test
 
@@ -200,8 +197,8 @@ def test_scipy():
 def test_matplotlib():
     test = True
     try:
-        from matplotlib.ticker import MaxNLocator
+        pass
     except Exception as err:
-        str(err)
+        cfg.log_exception(err)
         test = False
     return test

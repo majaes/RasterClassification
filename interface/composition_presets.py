@@ -16,7 +16,7 @@ import re
 import time
 
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QWidget, QHBoxLayout, QLabel, QApplication
+    QComboBox, QWidget, QHBoxLayout, QLabel
 )
 from qgis.core import (
     Qgis, QgsRasterLayer, QgsStyle, QgsColorRampShader, QgsRasterShader,
@@ -436,12 +436,108 @@ def export_composition_native():
     return True
 
 
+class ExportBandsTask(QgsTask):
+    """ Export of the bands in a background task (the panel stays usable and
+    the export can be cancelled). """
+
+    def __init__(self, virtual, names, values):
+        flag = getattr(QgsTask, 'Flag', QgsTask).CanCancel
+        QgsTask.__init__(self, 'Raster Classification: %s' % tr(
+            'Export all the bands'), flag)
+        self.virtual = virtual
+        self.names = names
+        self.values = values
+        self.selection = values['path'][:-4] + '_selection.vrt'
+        self.error = None
+
+    def _progress(self, complete, _message, _data):
+        self.setProgress(complete * 100)
+        return 0 if self.isCanceled() else 1
+
+    def run(self):
+        from osgeo import gdal
+        values = self.values
+        try:
+            gdal.UseExceptions()
+            # the chosen bands, with their names (a virtual file)
+            select_options = dict(format='VRT', bandList=values['bands'])
+            if values['nodata'] is not None:
+                select_options['noData'] = values['nodata']
+            chosen = gdal.Translate(self.selection, self.virtual,
+                                    **select_options)
+            for index, band in enumerate(values['bands']):
+                chosen.GetRasterBand(index + 1).SetDescription(
+                    self.names[band - 1])
+            chosen.FlushCache()
+            chosen = None
+            creation = ['COMPRESS=%s' % values['compression']] + list(
+                values['format_options'])
+            x_res, y_res = values['resolution']
+            west, north, east, south = values['window']
+            if values['reproject']:
+                warp_options = dict(
+                    format=values['driver'], dstSRS=values['crs'],
+                    outputBounds=(west, south, east, north), xRes=x_res,
+                    yRes=y_res, resampleAlg=values['resampling'],
+                    creationOptions=creation, multithread=True,
+                    callback=self._progress)
+                if values['nodata'] is not None:
+                    warp_options['srcNodata'] = values['nodata']
+                    warp_options['dstNodata'] = values['nodata']
+                gdal.Warp(values['path'], self.selection, **warp_options)
+            else:
+                gdal.Translate(
+                    values['path'], self.selection, format=values['driver'],
+                    projWin=values['window'], xRes=x_res, yRes=y_res,
+                    resampleAlg=values['resampling'],
+                    creationOptions=creation, callback=self._progress)
+            return not self.isCanceled()
+        except Exception as err:
+            self.error = str(err)
+            return False
+
+    def cancel(self):
+        QgsTask.cancel(self)
+
+    def finished(self, result):
+        if self in TASKS:
+            TASKS.remove(self)
+        dock_progress.finish()
+        path = self.values['path']
+        try:
+            os.remove(self.selection)
+        except OSError:
+            pass
+        if not result:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            if self.isCanceled() or self.error is None:
+                _message(tr('Export cancelled.'), Qgis.MessageLevel.Info)
+            else:
+                cfg.logger.log.error(self.error)
+                _message(tr('Export failed: %s') % self.error,
+                         Qgis.MessageLevel.Critical)
+            return
+        if self.values['add_to_map']:
+            exported = cfg.iface.addRasterLayer(
+                path, os.path.splitext(os.path.basename(path))[0])
+            if exported is None or not exported.isValid():
+                _message(tr('Export failed: %s') % path,
+                         Qgis.MessageLevel.Critical)
+                return
+        _message(tr('Bands saved: %s') % path, Qgis.MessageLevel.Success)
+
+
 def export_all_bands():
     """ Window of the export of all the bands of the band set (file, extent,
     resolution, bands, options); the bands are saved with their original
     values (no stretch), so the file can be classified later. """
-    from osgeo import gdal
     from ..ui.export_dialog import ExportBandsDialog
+    if is_busy():
+        _message('Wait for the running processing to finish.')
+        return False
     bandset_x, number = _active_bandset()
     if bandset_x is None:
         return False
@@ -461,73 +557,13 @@ def export_all_bands():
     if not dialog.exec():
         return False
     values = dialog.values()
-    path = values['path']
-    cfg.last_saved_dir = os.path.dirname(path)
-    dock_progress.start()
-
-    def progress(complete, _message_text, _data):
-        dock_progress.update(complete * 100)
-        QApplication.processEvents()
-        return 0 if dock_progress.is_cancelled() else 1
-    selection = path[:-4] + '_selection.vrt'
-    try:
-        gdal.UseExceptions()
-        # the chosen bands, with their names (a virtual file)
-        select_options = dict(format='VRT', bandList=values['bands'])
-        if values['nodata'] is not None:
-            select_options['noData'] = values['nodata']
-        chosen = gdal.Translate(selection, virtual, **select_options)
-        for index, band in enumerate(values['bands']):
-            chosen.GetRasterBand(index + 1).SetDescription(names[band - 1])
-        chosen.FlushCache()
-        chosen = None
-        creation = ['COMPRESS=%s' % values['compression']] + list(
-            values['format_options'])
-        x_res, y_res = values['resolution']
-        west, north, east, south = values['window']
-        if values['reproject']:
-            warp_options = dict(
-                format=values['driver'], dstSRS=values['crs'],
-                outputBounds=(west, south, east, north), xRes=x_res,
-                yRes=y_res, resampleAlg=values['resampling'],
-                creationOptions=creation, multithread=True,
-                callback=progress)
-            if values['nodata'] is not None:
-                warp_options['srcNodata'] = values['nodata']
-                warp_options['dstNodata'] = values['nodata']
-            gdal.Warp(path, selection, **warp_options)
-        else:
-            gdal.Translate(
-                path, selection, format=values['driver'],
-                projWin=values['window'], xRes=x_res, yRes=y_res,
-                resampleAlg=values['resampling'], creationOptions=creation,
-                callback=progress)
-        if values['add_to_map']:
-            exported = cfg.iface.addRasterLayer(
-                path, os.path.splitext(os.path.basename(path))[0])
-            if exported is None or not exported.isValid():
-                raise RuntimeError(path)
-        _message(tr('Bands saved: %s') % path, Qgis.MessageLevel.Success)
-        return True
-    except Exception as err:
-        cancelled = dock_progress.is_cancelled()
-        cfg.logger.log.error(str(err))
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-        if cancelled:
-            _message(tr('Export cancelled.'), Qgis.MessageLevel.Info)
-        else:
-            _message(tr('Export failed: %s') % err,
-                     Qgis.MessageLevel.Critical)
-        return False
-    finally:
-        dock_progress.finish()
-        try:
-            os.remove(selection)
-        except OSError:
-            pass
+    cfg.last_saved_dir = os.path.dirname(values['path'])
+    task = ExportBandsTask(virtual, names, values)
+    TASKS.append(task)
+    dock_progress.start(task.cancel)
+    task.progressChanged.connect(dock_progress.update)
+    QgsApplication.taskManager().addTask(task)
+    return True
 
 
 class PresetCombo(QComboBox):
@@ -561,7 +597,7 @@ class PresetCombo(QComboBox):
                     '' if not missing else 'Missing: %s' % ', '.join(missing)
                 )
         except Exception as err:
-            str(err)
+            cfg.log_exception(err)
         QComboBox.showPopup(self)
 
 
