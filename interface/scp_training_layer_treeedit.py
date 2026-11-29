@@ -24,6 +24,7 @@
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
 
+from qgis.PyQt.QtCore import Qt
 from .scp_common import (
     zoom_to_roi_polygons, macroclass_info_completer
 )
@@ -70,10 +71,10 @@ class TrainingLayerTreeEditMixin:
             self._edited_info_column(value, signature_id, macroclass_id)
         # type column
         elif column == 3:
-            item.setData(column, '')
+            item.setData(column, Qt.ItemDataRole.DisplayRole, '')
         # color column
         elif column == 4:
-            item.setData(column, '')
+            item.setData(column, Qt.ItemDataRole.DisplayRole, '')
             table.clearSelection()
         table.setSortingEnabled(True)
         table.blockSignals(False)
@@ -135,11 +136,11 @@ class TrainingLayerTreeEditMixin:
             value = int(value)
         except Exception as err:
             cfg.log_exception(err)
-            item.setData(column, old_value)
+            item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
             value = old_value
         if old_value != value:
             if value < 0:
-                item.setData(column, old_value)
+                item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
             else:
                 self._edited_set_signature_macroclass(
                     value, old_value, signature_id
@@ -209,11 +210,11 @@ class TrainingLayerTreeEditMixin:
             value = int(value)
         except Exception as err:
             cfg.log_exception(err)
-            item.setData(column, old_value)
+            item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
             value = old_value
         if old_value != value:
             if value < 0:
-                item.setData(column, old_value)
+                item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
                 value = old_value
             self._edited_change_macroclass(value, old_value)
 
@@ -266,11 +267,11 @@ class TrainingLayerTreeEditMixin:
                 value = int(value)
             except Exception as err:
                 cfg.log_exception(err)
-                item.setData(column, old_value)
+                item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
                 value = old_value
             if old_value != value:
                 if value < 0:
-                    item.setData(column, old_value)
+                    item.setData(column, Qt.ItemDataRole.DisplayRole, old_value)
                 else:
                     self._edited_set_signature_class(value, signature_id)
             self._edited_selected_after_class(item, signature_id)

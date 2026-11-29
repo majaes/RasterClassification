@@ -191,18 +191,21 @@ def _preview_copernicus(
         proxy_host=proxy_host, proxy_port=proxy_port,
         proxy_user=proxy_user, proxy_password=proxy_password
     )
+    result = None
     if check is not False:
         if preview:
             preview_in_label(image_output)
-            return image_output
-        _georef_preview(table, row, image_output, image_name)
+            result = image_output
+        else:
+            _georef_preview(table, row, image_output, image_name)
+    # the token of the session is released also for a preview
     if access_token is not None:
         cfg.rs.download_products.delete_copernicus_token(
             access_token, session_state, proxy_host=proxy_host,
             proxy_port=proxy_port, proxy_user=proxy_user,
             proxy_password=proxy_password
         )
-    return None
+    return result
 
 
 # display granule preview

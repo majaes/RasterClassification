@@ -155,6 +155,26 @@ class OptionalPackageTests(unittest.TestCase):
             cfg.rs = None
 
 
+class TreeItemTests(unittest.TestCase):
+    """ QTreeWidgetItem.setData needs (column, role, value): a call with two
+    arguments whose first one is a column raises a TypeError. """
+
+    def test_tree_item_setdata_has_a_role(self):
+        wrong = []
+        for path in plugin_python_files():
+            with open(path, encoding='utf-8') as handle:
+                tree = ast.parse(handle.read())
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Call)
+                        and getattr(node.func, 'attr', None) == 'setData'
+                        and len(node.args) == 2
+                        and isinstance(node.args[0], ast.Name)
+                        and node.args[0].id == 'column'):
+                    wrong.append('%s:%s' % (os.path.basename(path),
+                                            node.lineno))
+        self.assertEqual(wrong, [])
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])
