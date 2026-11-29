@@ -181,24 +181,25 @@ class DockClassSimplifiedDialog(QDockWidget):
                                  collapsible=False)
         ui.box_bandset = box_bands
         inner = QVBoxLayout(box_bands.body)
-        top = QHBoxLayout()
-        top.addWidget(ui.toolButton_input_raster)
-        top.addWidget(ui.add_loaded_bands_pushButton)
-        top.addStretch(1)
-        inner.addLayout(top)
-        # the table of the bands (the plugin puts it in grid_bandset) and
-        # the buttons that act on the selected bands
+        # the table of the bands (the plugin puts it in grid_bandset), the
+        # buttons that load the bands beside it and, under it, the buttons
+        # that act on the selected bands
         middle = QHBoxLayout()
         ui.grid_bandset = QGridLayout()
         middle.addLayout(ui.grid_bandset, 1)
         side = QVBoxLayout()
-        side.addWidget(ui.move_up_toolButton)
-        side.addWidget(ui.move_down_toolButton)
-        side.addWidget(ui.remove_toolButton)
-        side.addWidget(ui.clear_bandset_toolButton)
+        side.addWidget(ui.toolButton_input_raster)
+        side.addWidget(ui.add_loaded_bands_pushButton)
         side.addStretch(1)
         middle.addLayout(side, 0)
         inner.addLayout(middle, 1)
+        actions = QHBoxLayout()
+        actions.addWidget(ui.move_up_toolButton)
+        actions.addWidget(ui.move_down_toolButton)
+        actions.addWidget(ui.remove_toolButton)
+        actions.addWidget(ui.clear_bandset_toolButton)
+        actions.addStretch(1)
+        inner.addLayout(actions)
         # group 2: satellite and composition (the plugin adds the list and
         # the R, G, B lists)
         box_sat = CollapsibleBox('Satellite and composition',
