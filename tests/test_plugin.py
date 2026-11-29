@@ -20,6 +20,17 @@ for folder in (PARENT, PLUGIN, os.path.join(PLUGIN, 'lib')):
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 NAME = os.path.basename(PLUGIN)
+_APP = []
+
+
+def get_app():
+    """ One QGIS application for all the tests (the windows need it). """
+    if not _APP:
+        from qgis.core import QgsApplication
+        app = QgsApplication([], False)
+        app.initQgis()
+        _APP.append(app)
+    return _APP[0]
 
 
 def plugin_python_files():
@@ -33,6 +44,40 @@ def plugin_python_files():
             if (name.endswith('.py') and 'resources_rc' not in name
                     and not name.startswith('ui_')):
                 yield path
+
+
+class ImportTests(unittest.TestCase):
+    """ Every module of the plugin imports, and the windows are built. """
+
+    def test_all_modules_import(self):
+        import importlib
+        get_app()
+        failed = []
+        for folder in ('core', 'interface', 'ui', 'spectral_signature',
+                       'map_pointers'):
+            for name in sorted(os.listdir(os.path.join(PLUGIN, folder))):
+                if name.endswith('.py') and name != '__init__.py':
+                    module = '%s.%s.%s' % (NAME, folder, name[:-3])
+                    try:
+                        importlib.import_module(module)
+                    except Exception as err:
+                        failed.append('%s: %s' % (module, err))
+        try:
+            importlib.import_module(NAME + '.raster_classification')
+        except Exception as err:
+            failed.append('raster_classification: %s' % err)
+        self.assertEqual(failed, [])
+
+    def test_windows_are_built(self):
+        get_app()
+        module = __import__(NAME + '.ui.raster_classification_dialog',
+                            fromlist=['x'])
+        for name in ('RasterClassificationDialog', 'SpectralSignatureDialog',
+                     'WidgetDialog'):
+            window = getattr(module, name)()
+            self.assertIsNotNone(window.ui)
+        dock = module.DockClassSimplifiedDialog(None, None)
+        self.assertIsNotNone(dock.ui)
 
 
 class TranslationTests(unittest.TestCase):
@@ -92,10 +137,8 @@ class MultibandBandsetTests(unittest.TestCase):
 
     def test_bands_of_one_file_and_export_values(self):
         from osgeo import gdal
-        from qgis.PyQt.QtWidgets import QApplication
         import rc_remotior_sensus as remotior_sensus
-        app = QApplication.instance() or QApplication([])
-        self.assertIsNotNone(app)
+        self.assertIsNotNone(get_app())
         folder = tempfile.mkdtemp()
         path = os.path.join(folder, 'stack.tif')
         driver = gdal.GetDriverByName('GTiff')
