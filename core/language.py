@@ -178,6 +178,17 @@ EXTRA = {
     'Export failed: %s': "Échec de l'export : %s",
     'Display a color composition first.': "Affichez d'abord une composition colorée.",
     'File path': 'Chemin du fichier',
+    'Save the displayed composition (8 bit, same stretch as the display) or all the bands with their original values':
+        "Enregistre la composition affichée (8 bits, même étirement que l'affichage) ou toutes les bandes avec leurs valeurs d'origine",
+    'Displayed composition (8 bit, stretched)': 'Composition affichée (8 bits, étirée)',
+    'All the bands (original values)': "Toutes les bandes (valeurs d'origine)",
+    'Export all the bands': 'Exporter toutes les bandes',
+    'Cut the bands to the extent of the map? (Yes: the extent of the map, No: the whole band set)':
+        "Découper les bandes à l'emprise de la carte ? (Oui : l'emprise de la carte, Non : tout le jeu de bandes)",
+    'The map extent is outside the bands.': "L'emprise de la carte est hors des bandes.",
+    'Bands saved: %s': 'Bandes enregistrées : %s',
+    'The band set has %s bands and the files do not name a satellite. Use the wavelengths of %s? The bands must be in the order of the satellite.':
+        "Le jeu de bandes compte %s bandes et les fichiers ne nomment pas de satellite. Utiliser les longueurs d'onde de %s ? Les bandes doivent être dans l'ordre du satellite.",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",

@@ -130,6 +130,47 @@ def auto_detect_satellite(bandset_number):
         cfg.logger.log.error('auto_detect_satellite: %s' % str(err))
 
 
+def suggest_satellite_by_band_count(bandset_number):
+    """ A file without the name of a satellite (stack of bands made by
+    another software): the number of bands may tell the satellite. The user
+    confirms; the answer is asked once for each number of bands. """
+    try:
+        if sat_detect.manual or sat_detect.detected:
+            return
+        dock_combo = cfg.dock_class_simpl_dlg.ui.wavelength_sat_combo
+        if dock_combo.currentIndex() != 0:
+            return
+        bandset_x = cfg.bandset_catalog.get_bandset_by_number(bandset_number)
+        count = bandset_x.get_band_count()
+        key = sat_detect.suggest_by_band_count(count)
+        if key is None or count in sat_detect.asked:
+            return
+        index = sat_detect.find_menu_item(dock_combo, key)
+        if index < 0:
+            return
+        sat_detect.asked.add(count)
+        name = dock_combo.itemText(index).split(' [')[0]
+        answer = cfg.util_qt.question_box(
+            tr('Satellite'),
+            tr('The band set has %s bands and the files do not name a '
+               'satellite. Use the wavelengths of %s? The bands must be in '
+               'the order of the satellite.') % (count, name)
+        )
+        if not answer:
+            return
+        for combo in (dock_combo, cfg.dialog.ui.wavelength_sat_combo):
+            combo.blockSignals(True)
+            combo.setCurrentIndex(index)
+            combo.blockSignals(False)
+        sat_detect.detected = True
+        cfg.bandset_catalog.set_satellite_wavelength(
+            satellite_name=dock_combo.itemText(index),
+            bandset_number=bandset_number
+        )
+    except Exception as err:
+        cfg.logger.log.error('suggest_satellite_by_band_count: %s' % str(err))
+
+
 def satellite_unit():
     set_band_unit()
 
@@ -1339,6 +1380,7 @@ def _add_file_to_band_set(files):
             _loading_cancelled()
         else:
             auto_detect_satellite(bandset_number)
+            suggest_satellite_by_band_count(bandset_number)
         # create table
         band_set_to_table(bandset_number)
 

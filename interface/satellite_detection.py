@@ -39,6 +39,8 @@ RULES = [
 manual = False
 # set when the satellite was chosen by the detection
 detected = False
+# numbers of bands for which the user was already asked
+asked = set()
 
 
 def _detect_one(name):
@@ -87,6 +89,20 @@ def detect_satellite(paths):
     return None
 
 
+# number of bands of a stack (one multiband file) -> satellite of the menu
+BAND_COUNT_KEYS = {
+    13: 'Sentinel-2',
+    14: 'ASTER',
+    11: 'Landsat 8/9 raw',
+    7: 'Landsat 8 OLI',
+}
+
+
+def suggest_by_band_count(count):
+    """ Menu key suggested by the number of bands, or None. """
+    return BAND_COUNT_KEYS.get(int(count))
+
+
 def find_menu_item(combo, key):
     """ Index of the Wavelength menu entry that contains the key. """
     for i in range(combo.count()):
@@ -99,3 +115,4 @@ def reset():
     global manual, detected
     manual = False
     detected = False
+    asked.clear()

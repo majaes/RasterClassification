@@ -44,7 +44,7 @@ try:
     )
     from qgis.PyQt.QtGui import QFont, QColor, QIcon
     from qgis.PyQt.QtWidgets import (
-        QApplication, QHeaderView, QLineEdit, QComboBox, QPushButton
+        QApplication, QHeaderView, QLineEdit, QComboBox, QPushButton, QMenu
     )
     qt_check = True
     plugin_check = True
@@ -1216,9 +1216,15 @@ def connect_gui():
         'raster_classification_export.svg'))
     export_button.setText('Export')
     export_button.setToolTip(
-        'Save the displayed composition as an 8 bit RGB GeoTIFF, with the '
-        'same contrast stretch as the display')
-    export_button.clicked.connect(cfg.composition_presets.export_composition)
+        'Save the displayed composition (8 bit, same stretch as the '
+        'display) or all the bands with their original values')
+    export_menu = QMenu(export_button)
+    export_menu.addAction('Displayed composition (8 bit, stretched)',
+                          cfg.composition_presets.export_composition)
+    export_menu.addAction('All the bands (original values)',
+                          cfg.composition_presets.export_all_bands)
+    export_button.setMenu(export_menu)
+    cfg.dock_class_simpl_dlg.ui.export_menu = export_menu
     cfg.dock_class_simpl_dlg.ui.horizontalLayout.addWidget(export_button, 0)
     cfg.dock_class_simpl_dlg.ui.export_composition_button = export_button
     # custom composition: one list of bands for each of R, G and B
