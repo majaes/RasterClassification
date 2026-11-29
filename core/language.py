@@ -177,6 +177,7 @@ EXTRA = {
     'Composition saved: %s': 'Composition enregistrée : %s',
     'Export failed: %s': "Échec de l'export : %s",
     'Display a color composition first.': "Affichez d'abord une composition colorée.",
+    'File path': 'Chemin du fichier',
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",

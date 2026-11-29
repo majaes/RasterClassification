@@ -25,6 +25,7 @@ This tool allows for band set definition.
 """
 
 import numpy
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QWidget, QGridLayout, QFrame, QAbstractItemView, QTableWidget,
     QTableWidgetItem, QListWidgetItem, QApplication, QHeaderView
@@ -388,11 +389,12 @@ def add_band_set_tab_simplified():
     table_w.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
     table_w.setSelectionBehavior(
         QAbstractItemView.SelectionBehavior.SelectRows)
-    table_w.setColumnCount(2)
+    table_w.setColumnCount(3)
     table_w.setObjectName('band_set_simpl_tab_widget')
     table_w.setRowCount(0)
     table_w.setHorizontalHeaderItem(0, QTableWidgetItem())
     table_w.setHorizontalHeaderItem(1, QTableWidgetItem())
+    table_w.setHorizontalHeaderItem(2, QTableWidgetItem())
     table_w.horizontalHeaderItem(0).setText(
         QApplication.translate('semiautomaticclassificationplugin',
                                'Band name')
@@ -401,7 +403,11 @@ def add_band_set_tab_simplified():
         QApplication.translate('semiautomaticclassificationplugin',
                                'Center wavelength')
     )
+    table_w.horizontalHeaderItem(2).setText(
+        QApplication.translate('RasterClassification', 'File path'))
     table_w.verticalHeader().setDefaultSectionSize(24)
+    # the long paths are cut on the left: the file name stays visible
+    table_w.setTextElideMode(Qt.TextElideMode.ElideLeft)
     table_w.horizontalHeader().setStretchLastSection(True)
     grid_layout.addWidget(table_w, 0, 0, 1, 1)
     # connect to edited cell
@@ -411,7 +417,7 @@ def add_band_set_tab_simplified():
         str(err)
     table_w.cellChanged.connect(edited_bandset)
     cfg.util_qt.set_column_width_list(
-        table_w, [[1, 125]]
+        table_w, [[0, 150], [1, 125]]
     )
     cfg.logger.log.debug('add bandset simplified')
 
@@ -423,6 +429,8 @@ def retranslate_table():
         QApplication.translate('RasterClassification', 'Band name'))
     table_w.horizontalHeaderItem(1).setText(
         QApplication.translate('RasterClassification', 'Center wavelength'))
+    table_w.horizontalHeaderItem(2).setText(
+        QApplication.translate('RasterClassification', 'File path'))
 
 
 # add loaded band to current band set
@@ -1057,6 +1065,9 @@ def band_set_to_table(bandset_number):
             cfg.logger.log.debug('band name: %s' % str(band['name']))
             cfg.util_qt.add_table_item(table_w, str(band['name']), c, 0)
             cfg.util_qt.add_table_item(table_w, str(band['wavelength']), c, 1)
+            cfg.util_qt.add_table_item(
+                table_w, str(band['path']), c, 2, enabled=False,
+                tooltip=str(band['path']))
             cfg.util_qt.add_table_item(
                 table_w, str(band['multiplicative_factor']), c, 2
             )
