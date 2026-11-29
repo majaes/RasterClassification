@@ -15,7 +15,9 @@ import os
 import re
 import time
 
-from qgis.PyQt.QtWidgets import QComboBox, QWidget, QHBoxLayout, QLabel
+from qgis.PyQt.QtWidgets import (
+    QComboBox, QWidget, QHBoxLayout, QLabel, QApplication
+)
 from qgis.core import (
     Qgis, QgsRasterLayer, QgsStyle, QgsColorRampShader, QgsRasterShader,
     QgsSingleBandPseudoColorRenderer, QgsProject, QgsTask, QgsFeedback,
@@ -404,6 +406,83 @@ def show_custom(widget):
 def hide_custom_widgets():
     for widget in CUSTOM_WIDGETS:
         widget.setVisible(False)
+
+
+def _stretch_limits(layer, renderer):
+    """ Minimum and maximum displayed for each of R, G and B. """
+    limits = []
+    for enhancement, band in (
+            (renderer.redContrastEnhancement(), renderer.redBand()),
+            (renderer.greenContrastEnhancement(), renderer.greenBand()),
+            (renderer.blueContrastEnhancement(), renderer.blueBand())):
+        if enhancement is not None:
+            minimum = enhancement.minimumValue()
+            maximum = enhancement.maximumValue()
+        else:
+            stats = layer.dataProvider().bandStatistics(band)
+            minimum, maximum = stats.minimumValue, stats.maximumValue
+        if maximum <= minimum:
+            maximum = minimum + 1
+        limits.append((band, minimum, maximum))
+    return limits
+
+
+def export_composition():
+    """ Save the displayed composition as an RGB GeoTIFF (8 bit) with the
+    same stretch as the display, and add it to the project. """
+    from osgeo import gdal
+    number = cfg.project_registry[cfg.reg_active_bandset_number]
+    layer = cfg.virtual_bandset_dict.get(number)
+    try:
+        valid = (layer is not None and cfg.util_qgis.get_qgis_project()
+                 .mapLayer(layer.id()) is not None)
+    except RuntimeError:
+        valid = False
+    renderer = layer.renderer() if valid else None
+    if renderer is None or not hasattr(renderer, 'redBand'):
+        _message('Display a color composition first.')
+        return False
+    name = layer.name()
+    path = cfg.util_qt.get_save_file_name(
+        None, tr('Export the composition'),
+        os.path.join(cfg.last_saved_dir or '', re.sub(r'[^\w. -]', '_', name)),
+        '*.tif', 'tif'
+    )
+    if not path:
+        return False
+    if not path.lower().endswith('.tif'):
+        path += '.tif'
+    limits = _stretch_limits(layer, renderer)
+    dock_progress.busy(tr('Exporting ...'))
+    QApplication.processEvents()
+    vrt = path[:-4] + '_tmp.vrt'
+    try:
+        gdal.UseExceptions()
+        source = gdal.Open(layer.source().split('|')[0])
+        # value 0 is the border of the image: it stays transparent
+        gdal.Translate(vrt, source, format='VRT',
+                       bandList=[b for b, _mn, _mx in limits], noData=0)
+        gdal.Translate(
+            path, vrt, format='GTiff', outputType=gdal.GDT_Byte,
+            scaleParams=[[mn, mx, 1, 255] for _b, mn, mx in limits],
+            noData=0, creationOptions=['COMPRESS=DEFLATE', 'TILED=YES'])
+        exported = cfg.iface.addRasterLayer(
+            path, os.path.splitext(os.path.basename(path))[0])
+        if exported is None or not exported.isValid():
+            raise RuntimeError(path)
+        _message(tr('Composition saved: %s') % path,
+                 Qgis.MessageLevel.Success)
+        return True
+    except Exception as err:
+        cfg.logger.log.error(str(err))
+        _message(tr('Export failed: %s') % err, Qgis.MessageLevel.Critical)
+        return False
+    finally:
+        dock_progress.finish()
+        try:
+            os.remove(vrt)
+        except OSError:
+            pass
 
 
 class PresetCombo(QComboBox):

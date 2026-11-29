@@ -169,6 +169,14 @@ EXTRA = {
     'Password': 'Mot de passe',
     'The clicked point is outside the first band of the band set, or its coordinates could not be converted. Click on the image.':
         "Le point cliqué est hors de la première bande du jeu de bandes, ou ses coordonnées n'ont pas pu être converties. Cliquez sur l'image.",
+    'Export': 'Exporter',
+    'Save the displayed composition as an 8 bit RGB GeoTIFF, with the same contrast stretch as the display':
+        "Enregistre la composition affichée en GeoTIFF RVB 8 bits, avec le même étirement du contraste que l'affichage",
+    'Export the composition': 'Exporter la composition',
+    'Exporting ...': 'Export en cours ...',
+    'Composition saved: %s': 'Composition enregistrée : %s',
+    'Export failed: %s': "Échec de l'export : %s",
+    'Display a color composition first.': "Affichez d'abord une composition colorée.",
     # Settings tab
     'Language': 'Langue',
     'Interface language of the plugin': "Langue de l'interface du plugin",

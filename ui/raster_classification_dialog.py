@@ -323,6 +323,12 @@ class DockClassSimplifiedDialog(QDockWidget):
                 tabs.setTabText(index, tr(names[index]))
             tabs.tabBar().setToolTip('')
             ui.label_composition.setText(tr('Composition'))
+            button = getattr(ui, 'export_composition_button', None)
+            if button is not None:
+                button.setText(tr('Export'))
+                button.setToolTip(tr(
+                    'Save the displayed composition as an 8 bit RGB GeoTIFF, '
+                    'with the same contrast stretch as the display'))
             ui.label_150.setText(tr('Satellite'))
             ui.box_file.setTitle(tr('Training file'))
             ui.box_class.setTitle(tr('Class'))
