@@ -717,12 +717,14 @@ def create_preview(preview_point, classification_confidence=None):
                     band.top, str(band.crs)[:60]))
         except Exception as err:
             cfg.logger.log.error(str(err))
+        text = tr('The clicked point is outside the first band of the band '
+                  'set, or its coordinates could not be converted. Click on '
+                  'the image.')
+        if cfg.point_check_reason:
+            text = '%s (%s)' % (text, cfg.point_check_reason)
         cfg.iface.messageBar().pushMessage(
-            'Raster Classification',
-            tr('The clicked point is outside the first band of the band '
-               'set, or its coordinates could not be converted. Click on '
-               'the image.'),
-            level=Qgis.MessageLevel.Warning, duration=6
+            'Raster Classification', text,
+            level=Qgis.MessageLevel.Warning, duration=10
         )
         return False
     cfg.preview_point = point

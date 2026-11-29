@@ -206,11 +206,13 @@ def msg_war_2():
 
 def msg_war_3():
     # noinspection PyTypeChecker
-    msg_bar_warning(
-        QApplication.translate(
-            ui_name, 'Point outside band set or band set not defined'
-        )
+    text = QApplication.translate(
+        ui_name, 'Point outside band set or band set not defined'
     )
+    reason = getattr(cfg, 'point_check_reason', None)
+    if reason:
+        text = '%s (%s)' % (text, reason)
+    msg_bar_warning(text)
 
 
 def msg_war_4():

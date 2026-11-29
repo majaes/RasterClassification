@@ -67,6 +67,8 @@ empty_field_name = 'DN'
 download_table = preprocess_band_table = None
 # classification preview layer
 classification_preview = classifier_preview = preview_point = None
+# why the last check of a clicked point failed (shown in the message)
+point_check_reason = None
 # edit raster
 edit_old_array = edit_column_start = edit_row_start = None
 # saved directory

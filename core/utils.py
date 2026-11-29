@@ -194,9 +194,12 @@ def check_point_in_image(
 ):
     if bandset_number is None:
         bandset_number = cfg.project_registry[cfg.reg_active_bandset_number]
+    cfg.point_check_reason = None
     bandset_x = cfg.bandset_catalog.get(bandset_number)
-    band_count = bandset_x.get_band_count()
+    band_count = bandset_x.get_band_count() if bandset_x is not None else 0
     if band_count == 0:
+        cfg.point_check_reason = 'the active band set %s has no band' % (
+            bandset_number)
         return False
     cfg.logger.log.debug(
         'point: %s; bandset_number: %s; point_crs: %s'
@@ -224,16 +227,27 @@ def check_point_in_image(
                 )
                 point_crs = band_crs
                 if point is False:
-                    cfg.util_qgis.set_qgis_crs(band_crs)
+                    # the CRS of the map is never changed here
                     cfg.logger.log.error('unable to project point')
+                    cfg.point_check_reason = (
+                        'the point cannot be converted from the map CRS to '
+                        'the CRS of the bands')
                     return False
             # Error latitude or longitude exceeded limits
             except Exception as err:
                 cfg.logger.log.error(str(err))
+                cfg.point_check_reason = (
+                    'the point cannot be converted from the map CRS to the '
+                    'CRS of the bands (%s)' % err)
                 return False
     if (point.x() > band_right or point.x() < band_left
             or point.y() > band_top or point.y() < band_bottom):
         cfg.logger.log.debug('point check failed')
+        cfg.point_check_reason = (
+            'the point (%.2f, %.2f) is outside the extent of the first band '
+            '(x %.2f to %.2f, y %.2f to %.2f)' % (
+                point.x(), point.y(), band_left, band_right, band_bottom,
+                band_top))
         return False
     if output_crs is not None:
         if cfg.util_gdal.compare_crs(point_crs, output_crs) is False:
