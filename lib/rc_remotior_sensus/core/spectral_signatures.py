@@ -199,7 +199,8 @@ class SpectralSignaturesCatalog(object):
 
 
     # remove spectral signature and geometry from Spectral Signatures Catalog
-    def remove_signature_by_id(self, signature_id: str):
+    def remove_signature_by_id(self, signature_id: str,
+                               keep_macroclass: bool = False):
         cfg.logger.log.debug('start')
         # remove signature
         try:
@@ -218,7 +219,8 @@ class SpectralSignaturesCatalog(object):
             return False
         # remove signature from table
         self.table = self.table[self.table['signature_id'] != signature_id]
-        if macroclass_value not in self.table.macroclass_id.tolist():
+        if (not keep_macroclass and macroclass_value
+                not in self.table.macroclass_id.tolist()):
             try:
                 del self.macroclasses[macroclass_value]
                 del self.macroclasses_color_string[macroclass_value]

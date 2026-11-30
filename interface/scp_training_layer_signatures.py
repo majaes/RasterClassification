@@ -144,8 +144,9 @@ class TrainingLayerSignaturesMixin:
     def delete_selected_signatures(self):
         ids = self.get_highlighted_ids()
         for signature in ids:
+            # the class stays in the list when its last ROI is deleted
             self.signature_catalog.remove_signature_by_id(
-                signature_id=signature
+                signature_id=signature, keep_macroclass=True
             )
 
     # merge highlighted signatures

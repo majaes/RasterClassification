@@ -37,6 +37,8 @@ The original copyright notices are kept in every file. The changes (2026) are:
   covariance matrix) instead of the signature mean, which differs slightly
   for bands of coarser resolution and made a narrow class reject the pixels
   of its own ROI (16% of them kept, 99% now);
+* core/spectral_signatures (remove_signature_by_id): option keep_macroclass, to keep
+  a class in the list when its last signature is removed;
 * small fixes in core/configurations, core/temporary and util/*.
 
 The complete list of changes is in the git history of

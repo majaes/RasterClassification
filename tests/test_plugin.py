@@ -341,6 +341,58 @@ class MaximumLikelihoodMixedResolutionTests(unittest.TestCase):
             session.close()
 
 
+class RemoveSignatureTests(unittest.TestCase):
+    """ A class stays in the list when its last ROI is deleted from the
+    list of ROIs (and it is removed when the class itself is deleted). """
+
+    def _catalog(self, folder, session):
+        from osgeo import gdal, ogr, osr
+        path = os.path.join(folder, 'band.tif')
+        dataset = gdal.GetDriverByName('GTiff').Create(
+            path, 40, 40, 1, gdal.GDT_UInt16)
+        dataset.SetGeoTransform((500000.0, 10.0, 0.0, 4000400.0, 0.0, -10.0))
+        dataset.SetProjection('EPSG:32632')
+        dataset.GetRasterBand(1).Fill(100)
+        dataset = None
+        roi = os.path.join(folder, 'roi.gpkg')
+        source = ogr.GetDriverByName('GPKG').CreateDataSource(roi)
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(32632)
+        layer = source.CreateLayer('roi', srs, ogr.wkbPolygon)
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetGeometry(ogr.CreateGeometryFromWkt(
+            'POLYGON((500100 4000300,500200 4000300,500200 4000200,'
+            '500100 4000200,500100 4000300))'))
+        layer.CreateFeature(feature)
+        source = None
+        catalog = session.bandset_catalog()
+        catalog.create_bandset(paths=[path], bandset_number=1, insert=False)
+        signatures = session.spectral_signatures_catalog(
+            bandset=catalog.get(1))
+        signatures.import_vector(roi, macroclass_value=1, class_value=1,
+                                 macroclass_name='eau', class_name='eau')
+        return signatures
+
+    def test_macroclass_is_kept_or_removed(self):
+        import rc_remotior_sensus
+        get_app()
+        folder = tempfile.mkdtemp()
+        session = rc_remotior_sensus.Session(
+            n_processes=1, available_ram=500, temporary_directory=folder,
+            log_level=40)
+        try:
+            for keep in (True, False):
+                signatures = self._catalog(
+                    tempfile.mkdtemp(dir=folder), session)
+                self.assertIn(1, signatures.macroclasses)
+                identifier = signatures.table.signature_id[0]
+                signatures.remove_signature_by_id(
+                    signature_id=identifier, keep_macroclass=keep)
+                self.assertEqual(1 in signatures.macroclasses, keep)
+        finally:
+            session.close()
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])
