@@ -209,6 +209,8 @@ def classification_maximum_likelihood(*argv):
         log.debug('signature: %s; values: %s' % (s, str(values)))
         try:
             cov_matrix = covariance_matrices[s]
+            # mean of the pixels used for the covariance matrix
+            values = covariance_matrices.get(s + cfg.roi_mean_suffix, values)
             # natural logarithm of the determinant of covariance matrix
             (sign, log_det) = np.linalg.slogdet(cov_matrix)
             inverse_cov_matrix = np.linalg.inv(cov_matrix)

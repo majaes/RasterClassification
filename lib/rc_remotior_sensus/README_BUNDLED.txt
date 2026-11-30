@@ -32,6 +32,11 @@ The original copyright notices are kept in every file. The changes (2026) are:
   of the finest band (it was the grid of the first band, often the coarsest:
   coarse classification maps, and small ROI with one pixel or none in the
   coarse bands, hence empty signatures and a failing maximum likelihood);
+* tools/band_classification and core/processor_functions: the maximum
+  likelihood uses the mean of the pixels of the ROI (the same as its
+  covariance matrix) instead of the signature mean, which differs slightly
+  for bands of coarser resolution and made a narrow class reject the pixels
+  of its own ROI (16% of them kept, 99% now);
 * small fixes in core/configurations, core/temporary and util/*.
 
 The complete list of changes is in the git history of

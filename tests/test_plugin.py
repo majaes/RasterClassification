@@ -227,6 +227,84 @@ class MixedResolutionTests(unittest.TestCase):
             session.close()
 
 
+class MaximumLikelihoodMixedResolutionTests(unittest.TestCase):
+    """ Maximum likelihood with 10 m and 60 m bands: the pixels of a ROI are
+    labelled with the class of the ROI. """
+
+    def test_roi_pixels_get_their_own_class(self):
+        import numpy as np
+        from osgeo import gdal, ogr, osr
+        import rc_remotior_sensus
+        get_app()
+        folder = tempfile.mkdtemp()
+        rng = np.random.RandomState(3)
+        left = np.zeros((120, 120), bool)
+        left[:, :60] = True
+        paths = []
+        for name, size, step, level in (
+                ('f1', 120, 10.0, (300, 900)), ('f2', 120, 10.0, (500, 700)),
+                ('f3', 120, 10.0, (800, 600)), ('c1', 20, 60.0, (200, 1000)),
+                ('c2', 20, 60.0, (400, 800))):
+            if size == 120:
+                mask = left
+            else:
+                mask = np.zeros((20, 20), bool)
+                mask[:, :10] = True
+            data = np.where(mask, level[0], level[1]) + rng.normal(
+                0, 25 if size == 120 else 4, (size, size))
+            if size == 20:
+                # a gradient: the mean of a ROI depends on how its pixels
+                # are weighted in the coarse bands
+                data = data + 40 * (np.arange(20)[None, :] % 10)
+            path = os.path.join(folder, name + '.tif')
+            dataset = gdal.GetDriverByName('GTiff').Create(
+                path, size, size, 1, gdal.GDT_UInt16)
+            dataset.SetGeoTransform((500000.0, step, 0.0, 4001200.0, 0.0,
+                                     -step))
+            dataset.SetProjection('EPSG:32632')
+            dataset.GetRasterBand(1).WriteArray(data.astype('uint16'))
+            dataset = None
+            paths.append(path)
+        session = rc_remotior_sensus.Session(
+            n_processes=1, available_ram=500, temporary_directory=folder,
+            log_level=40)
+        try:
+            catalog = session.bandset_catalog()
+            catalog.create_bandset(paths=paths, bandset_number=1,
+                                   insert=False)
+            bandset = catalog.get(1)
+            signatures = session.spectral_signatures_catalog(bandset=bandset)
+            rois = {1: (500110, 500260), 2: (500710, 500860)}
+            for value, (x0, x1) in rois.items():
+                roi = os.path.join(folder, 'roi%d.gpkg' % value)
+                source = ogr.GetDriverByName('GPKG').CreateDataSource(roi)
+                srs = osr.SpatialReference()
+                srs.ImportFromEPSG(32632)
+                layer = source.CreateLayer('roi', srs, ogr.wkbPolygon)
+                feature = ogr.Feature(layer.GetLayerDefn())
+                feature.SetGeometry(ogr.CreateGeometryFromWkt(
+                    'POLYGON((%d 4000900,%d 4000900,%d 4000750,%d 4000750,'
+                    '%d 4000900))' % (x0, x1, x1, x0, x0)))
+                layer.CreateFeature(feature)
+                source = None
+                signatures.import_vector(
+                    roi, macroclass_value=value, class_value=value,
+                    macroclass_name='c%d' % value, class_name='c%d' % value)
+            result = session.band_classification(
+                input_bands=bandset,
+                output_path=os.path.join(folder, 'out.tif'),
+                spectral_signatures=signatures, macroclass=True,
+                algorithm_name=session.configurations.maximum_likelihood,
+                threshold=False, signature_raster=False,
+                cross_validation=False, classification_confidence=False)
+            self.assertTrue(result.check)
+            labels = gdal.Open(result.path).ReadAsArray()
+            self.assertGreater(float((labels[:, :60] == 1).mean()), 0.9)
+            self.assertGreater(float((labels[:, 60:] == 2).mean()), 0.9)
+        finally:
+            session.close()
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])

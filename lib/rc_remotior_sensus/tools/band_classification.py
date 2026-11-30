@@ -2054,6 +2054,15 @@ def _get_x_y_arrays_from_rois(
                     # inverse; a singular matrix (few pixels, identical or
                     # correlated bands) is regularised with a small ridge
                     cov_matrix = np.ma.getdata(cov_matrix)
+                    # mean of the same pixels as the covariance: the
+                    # signature mean can differ slightly (bands of coarser
+                    # resolution), and with a narrow covariance the pixels
+                    # of the ROI itself would be rejected
+                    pixel_mean = np.ma.masked_invalid(matrix).mean(axis=1)
+                    if not np.ma.is_masked(pixel_mean):
+                        covariance_matrices_dict[
+                            s + cfg.roi_mean_suffix] = np.ma.getdata(
+                            pixel_mean)
                     ridge = 0.0
                     scale = max(float(np.nanmean(np.diag(cov_matrix))), 1e-12)
                     for _ in range(8):

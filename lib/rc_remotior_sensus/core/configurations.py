@@ -405,6 +405,8 @@ spectral_signatures_framework = 'spectral_signatures'
 model_classifier_framework = 'model_classifier'
 normalization_values_framework = 'normalization_values'
 covariance_matrices_framework = 'covariance_matrices'
+# suffix of the key of the pixel mean stored beside a covariance matrix
+roi_mean_suffix = '_pixel_mean'
 algorithm_name_framework = 'algorithm_name'
 additional_algorithm_framework = 'additional_algorithm'
 model_path_framework = 'model_path'
