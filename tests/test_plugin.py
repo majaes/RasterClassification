@@ -137,6 +137,40 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(system.limit_ram(1000), min(1000, quarter))
 
 
+class ExcepthookFilterTests(unittest.TestCase):
+    """ With the French translator, QGIS can offer texts that are not UTF-8
+    (accents of a layer path): the error without traceback is not reported,
+    the other errors are. """
+
+    def test_only_the_error_without_traceback_is_filtered(self):
+        import sys
+        get_app()
+        language = __import__(NAME + '.core.language', fromlist=['x'])
+        calls = []
+        original = sys.excepthook
+        base = sys.excepthook = lambda t, v, tb: calls.append(t)
+        try:
+            language.set_language('fr', remember=False)
+            hook = sys.excepthook
+            self.assertIsNot(hook, base)
+            error = UnicodeDecodeError('utf-8', b'F:/T', 4, 5, 'invalid')
+            hook(UnicodeDecodeError, error, None)
+            self.assertEqual(calls, [])
+            try:
+                raise error
+            except UnicodeDecodeError:
+                exc_type, exc_value, exc_tb = sys.exc_info()
+            hook(exc_type, exc_value, exc_tb)
+            hook(ValueError, ValueError('x'), None)
+            self.assertEqual(calls, [UnicodeDecodeError, ValueError])
+            language.set_language('en', remember=False)
+            self.assertIs(sys.excepthook, base)
+            self.assertEqual(language.current_language(), 'en')
+        finally:
+            language.set_language('en', remember=False)
+            sys.excepthook = original
+
+
 class SatelliteDetectionTests(unittest.TestCase):
     def setUp(self):
         self.detect = __import__(

@@ -11,6 +11,8 @@ English is the source language. French is installed as a dictionary
 translator for the contexts of the plugin; the texts written by hand in the
 panel go through tr(). """
 
+import sys
+
 from qgis.PyQt.QtCore import QCoreApplication, QSettings, QTranslator
 
 from .fr_translations import FR
@@ -342,7 +344,7 @@ EXTRA = {
 
 
 
-_state = {'code': 'en', 'translator': None}
+_state = {'code': 'en', 'translator': None, 'hook': None}
 
 
 def current_language():
@@ -388,6 +390,48 @@ def lookup(source):
     return text
 
 
+class _ExcepthookFilter(object):
+    """ Python slots called by Qt get their texts decoded as UTF-8. While
+    the French translator is installed, Qt (QGIS, when it loads a project
+    with layers whose name or path has accents) offers it texts in the local
+    8 bit encoding: the conversion of the arguments fails before translate()
+    runs, and Python reports 'UnicodeDecodeError: invalid continuation byte'
+    with no traceback. The text is not one of the plugin and nothing is lost,
+    so this error alone (no traceback) is not reported. Any other error goes
+    to the previous hook. """
+
+    def __init__(self, previous):
+        self.previous = previous
+        self.active = True
+
+    def __call__(self, exc_type, exc_value, exc_tb):
+        if (self.active and exc_tb is None
+                and issubclass(exc_type, UnicodeDecodeError)):
+            return
+        self.previous(exc_type, exc_value, exc_tb)
+
+
+def _install_excepthook_filter():
+    hook = _state.get('hook')
+    if hook is not None and hook.active:
+        return
+    hook = _ExcepthookFilter(sys.excepthook)
+    sys.excepthook = hook
+    _state['hook'] = hook
+
+
+def _remove_excepthook_filter():
+    hook = _state.get('hook')
+    if hook is None:
+        return
+    # restored; when another hook was set above it, this one lets
+    # everything through
+    if sys.excepthook is hook:
+        sys.excepthook = hook.previous
+    hook.active = False
+    _state['hook'] = None
+
+
 class DictTranslator(QTranslator):
     """ Translator based on the dictionaries, for the plugin contexts. """
 
@@ -417,6 +461,7 @@ def uninstall():
     if app is not None:
         app._raster_classification_translator = None
     _state['translator'] = None
+    _remove_excepthook_filter()
 
 
 def set_language(code, remember=True):
@@ -428,6 +473,7 @@ def set_language(code, remember=True):
         # a reference is kept: a translator that is collected stops working
         translator = DictTranslator()
         QCoreApplication.installTranslator(translator)
+        _install_excepthook_filter()
         _state['translator'] = translator
         app = QCoreApplication.instance()
         if app is not None:
