@@ -25,7 +25,6 @@ from copy import deepcopy
 from qgis.PyQt.QtWidgets import QApplication
 from qgis.core import Qgis
 from ..core.language import tr
-from ..core import dock_progress
 from .classification_common import apply_class_symbology, _missing_package
 from .classification_options import (
     order_bandset_pretrained_sentinel_2, order_bandset_pretrained_landsat89,
@@ -34,14 +33,6 @@ from .classification_options import (
 )
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
-
-
-def _failure_message():
-    """ Message of a failed run; a run stopped with Cancel is not an error. """
-    if dock_progress.is_cancelled():
-        cfg.mx.msg_bar_info(tr('Process cancelled'))
-    else:
-        cfg.mx.msg_err_1()
 
 
 # if not preview ask for output file
@@ -321,7 +312,7 @@ def _prepare_preview_classifier(
                     'cfg.classifier_preview: %s' % cfg.classifier_preview
                 )
             else:
-                _failure_message()
+                cfg.mx.msg_err_1()
                 cfg.ui_utils.remove_progress_bar(
                     smtp=smtp, sound=finish_sound, failed=True
                     )
@@ -375,7 +366,7 @@ def _fit_preview_classifier(
         )
     except Exception as err:
         cfg.logger.log.error(str(err))
-        _failure_message()
+        cfg.mx.msg_err_1()
         cfg.ui_utils.remove_progress_bar(
             smtp=smtp, sound=finish_sound, failed=True
             )
@@ -431,7 +422,7 @@ def _load_output(
         value_name_dictionary, value_color_dictionary, macroclass
 ):
     if output is None:
-        _failure_message()
+        cfg.mx.msg_err_1()
         failed = True
     elif output.check:
         failed = False
@@ -442,7 +433,7 @@ def _load_output(
             )
             _add_extra_rasters(output)
     else:
-        _failure_message()
+        cfg.mx.msg_err_1()
         failed = True
     return failed
 
@@ -456,7 +447,7 @@ def _add_output_raster(
     raster = cfg.util_qgis.add_raster_layer(output_raster)
     if raster is False:
         cfg.logger.log.error('raster output not found')
-        _failure_message()
+        cfg.mx.msg_err_1()
         failed = True
     else:
         cfg.util_qgis.move_layer_to_top(raster)

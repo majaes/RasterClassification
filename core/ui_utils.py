@@ -140,6 +140,8 @@ class UiUtils:
     # cancel action
     def cancel_action(self):
         cfg.logger.log.debug('cancel_action')
+        # the failure message that follows is a cancellation
+        dock_progress.cancel_requested[0] = True
         self.remove_progress_bar(failed=True)
         cfg.rs.configurations.action = False
         UiUtils.update_bar(100, ' Canceling ...')

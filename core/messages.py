@@ -26,6 +26,7 @@ from qgis.PyQt.QtWidgets import QMessageBox, QToolButton, QApplication
 from qgis.core import Qgis
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
+from . import dock_progress
 
 ui_name = 'semiautomaticclassificationplugin'
 
@@ -148,6 +149,11 @@ def msg_inf_7():
 
 
 def msg_err_1():
+    # a run stopped with the Cancel button is not an error
+    if dock_progress.is_cancelled():
+        # noinspection PyTypeChecker
+        msg_bar_info(QApplication.translate(ui_name, 'Process cancelled'))
+        return
     # noinspection PyTypeChecker
     msg_bar_error(QApplication.translate(ui_name, 'Process failed'))
 
