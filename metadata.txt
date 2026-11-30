@@ -6,8 +6,8 @@ name=Raster Classification
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.98
 supportsQt6=True
-description=From satellite bands to a land cover map in one panel: colour compositions, spectral indices, supervised classification and download of Sentinel-2, Landsat, MODIS, ASTER and DEM data. English and French.
-version=2.1.9
+description=From satellite bands to a land cover map in QGIS
+version=2.1.10
 author=ANABA MANGA
 email=majaesabana@gmail.com
 
@@ -20,7 +20,8 @@ repository=https://github.com/majaes/RasterClassification
 
 # Recommended items:
 hasProcessingProvider=no
-changelog=2.1.9 - The metadata.txt follows the layout of the QGIS plugin repository (changelog, about, experimental, deprecated, server) so that anbmng.com reads all of it.
+changelog=2.1.10 - The description is short (50 characters at most) so that anbmng.com uses it as the tagline.
+    2.1.9 - The metadata.txt follows the layout of the QGIS plugin repository (changelog, about, experimental, deprecated, server) so that anbmng.com reads all of it.
     2.1.8 - No more 'UnicodeDecodeError: invalid continuation byte' when a project with accents in the path of a layer is opened in French.
     2.1.7 - Optional updates through anbmng.com: a box of the Settings tab (unticked by default) adds the repository https://anbmng.com/plugins.xml to the QGIS plugin manager, only if it does not exist, and removes it only if the plugin added it.
     2.1.6 - Raster Classification is an entry of the Extensions menu (it was a sub menu with a single entry).
