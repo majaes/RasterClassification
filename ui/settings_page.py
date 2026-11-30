@@ -5,11 +5,11 @@
 # distributed under the same license.
 
 """ Settings tab of the panel: language, download sources (links, accounts,
-sources added by the user) and credits. """
+sources added by the user), optional updates and credits. """
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QLabel, QLineEdit, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView, QButtonGroup, QScrollArea, QFrame, QSizePolicy
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QLabel, QLineEdit, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView, QButtonGroup, QScrollArea, QFrame, QSizePolicy, QCheckBox
 )
 from qgis.PyQt.QtGui import QColor
 from qgis.core import QgsApplication, QgsTask
@@ -17,6 +17,7 @@ from qgis.core import QgsApplication, QgsTask
 from .collapsible import CollapsibleBox
 from ..core import language
 from ..core import custom_sources
+from ..core import updates
 from ..core.language import tr
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
@@ -71,6 +72,7 @@ class SettingsPage(QScrollArea):
         self._build_language(root)
         self._build_sources(root)
         self._build_accounts(root)
+        self._build_updates(root)
         self._build_credits(root)
         root.addStretch(1)
         self.retranslate()
@@ -342,6 +344,32 @@ class SettingsPage(QScrollArea):
         self.label_no_account.setText(tr(
             'Earth Search and Microsoft Planetary Computer need no account.'))
 
+    # ---- updates (optional: the repository of anbmng.com in QGIS)
+    def _build_updates(self, root):
+        self.box_updates = CollapsibleBox(parent=self.widget(), expanded=False)
+        layout = QVBoxLayout(self.box_updates.body)
+        self.check_updates = QCheckBox()
+        # ticked only when the repository is there and was added by the plugin
+        self.check_updates.setChecked(
+            updates.is_registered() and updates.added_by_plugin())
+        self.check_updates.toggled.connect(self._updates_toggled)
+        layout.addWidget(self.check_updates)
+        root.addWidget(self.box_updates)
+
+    def _updates_toggled(self, checked):
+        if checked:
+            if updates.register_repository():
+                self._message(tr(
+                    'The anbmng.com repository was added: QGIS will report '
+                    'the new versions (reopen the plugin manager to see it).'
+                ))
+            elif not updates.added_by_plugin():
+                self._message(tr(
+                    'The anbmng.com repository already exists in QGIS: it '
+                    'is left as it is.'))
+        elif updates.unregister_repository():
+            self._message(tr('The anbmng.com repository was removed.'))
+
     # ---- credits
     def _build_credits(self, root):
         # the credits stay folded until they are opened
@@ -375,6 +403,14 @@ class SettingsPage(QScrollArea):
         self.button_add.setText(tr('Add'))
         self.box_accounts.setTitle(tr('Accounts'))
         self._retranslate_accounts()
+        self.box_updates.setTitle(tr('Updates'))
+        self.check_updates.setText(tr(
+            'Check for updates published on anbmng.com (optional)'))
+        self.check_updates.setToolTip(tr(
+            'Adds the anbmng.com plugin repository to QGIS (Plugins > Manage '
+            'and Install Plugins > Settings): QGIS then tells you when a new '
+            'version is available. Raster Classification sends nothing '
+            'itself. Unticking removes the repository.'))
         self.box_credits.setTitle(tr('Credits'))
         parts = [tr(ABOUT_CREDIT), tr(AUTHOR_CREDIT) % self.version,
                  tr(DERIVED_CREDIT), tr(DATA_CREDIT), tr(LICENSE_CREDIT)]

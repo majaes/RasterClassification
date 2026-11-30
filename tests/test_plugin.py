@@ -393,6 +393,53 @@ class RemoveSignatureTests(unittest.TestCase):
             session.close()
 
 
+class UpdateRepositoryTests(unittest.TestCase):
+    """ The repository of anbmng.com is added only when it does not exist,
+    and removed only when the plugin added it. """
+
+    NAME = 'ANB MNG TEST'
+    URL = 'https://anbmng.com/plugins.xml'
+
+    def setUp(self):
+        get_app()
+        self.updates = __import__(NAME + '.core.updates', fromlist=['x'])
+        self._clean()
+
+    def tearDown(self):
+        self._clean()
+
+    def _clean(self):
+        from qgis.core import QgsSettings
+        settings = QgsSettings()
+        settings.remove('app/plugin_repositories/' + self.NAME)
+        settings.remove(self.updates.ADDED_BY_PLUGIN_KEY + '/' + self.NAME)
+
+    def test_added_then_removed(self):
+        from qgis.core import QgsSettings
+        updates = self.updates
+        self.assertFalse(updates.is_registered(self.NAME))
+        self.assertTrue(updates.register_repository(self.NAME, self.URL))
+        settings = QgsSettings()
+        group = 'app/plugin_repositories/' + self.NAME
+        self.assertEqual(settings.value(group + '/url'), self.URL)
+        self.assertTrue(settings.value(group + '/enabled', type=bool))
+        self.assertEqual(settings.value(group + '/authcfg'), '')
+        self.assertTrue(updates.added_by_plugin(self.NAME))
+        self.assertTrue(updates.unregister_repository(self.NAME))
+        self.assertFalse(updates.is_registered(self.NAME))
+
+    def test_existing_entry_is_kept(self):
+        from qgis.core import QgsSettings
+        updates = self.updates
+        QgsSettings().setValue(
+            'app/plugin_repositories/%s/url' % self.NAME, 'https://x.test/')
+        self.assertFalse(updates.register_repository(self.NAME, self.URL))
+        self.assertFalse(updates.unregister_repository(self.NAME))
+        self.assertTrue(updates.is_registered(self.NAME))
+        self.assertEqual(QgsSettings().value(
+            'app/plugin_repositories/%s/url' % self.NAME), 'https://x.test/')
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])

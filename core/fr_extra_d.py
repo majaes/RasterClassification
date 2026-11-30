@@ -117,4 +117,23 @@ FR_EXTRA_D = {
     'Chapter 7: Vegetation and Mixtures':
         'Chapitre 7 : Végétation et mélanges',
     'Process cancelled': 'Traitement annulé',
+    'Updates': 'Mises à jour',
+    'Check for updates published on anbmng.com (optional)':
+        'Vérifier les mises à jour publiées sur anbmng.com (facultatif)',
+    'Adds the anbmng.com plugin repository to QGIS (Plugins > Manage and '
+    'Install Plugins > Settings): QGIS then tells you when a new version is '
+    'available. Raster Classification sends nothing itself. Unticking '
+    'removes the repository.':
+        "Ajoute le dépôt d'extensions anbmng.com à QGIS (Extensions > "
+        "Installer/Gérer les extensions > Paramètres) : QGIS vous indique "
+        "alors quand une nouvelle version est disponible. Raster "
+        "Classification n'envoie rien lui-même. Décocher retire le dépôt.",
+    'The anbmng.com repository was added: QGIS will report the new versions '
+    '(reopen the plugin manager to see it).':
+        "Le dépôt anbmng.com est ajouté : QGIS signalera les nouvelles "
+        "versions (rouvrez le gestionnaire d'extensions pour le voir).",
+    'The anbmng.com repository already exists in QGIS: it is left as it is.':
+        'Le dépôt anbmng.com existe déjà dans QGIS : il reste tel quel.',
+    'The anbmng.com repository was removed.':
+        'Le dépôt anbmng.com est retiré.',
 }
