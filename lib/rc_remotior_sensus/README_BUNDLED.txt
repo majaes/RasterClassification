@@ -27,6 +27,11 @@ The original copyright notices are kept in every file. The changes (2026) are:
 * tools/band_classification: a singular covariance matrix of a class
   (maximum likelihood) is regularised with a small ridge instead of making
   the classification fail; the error is returned when it cannot be inverted;
+* util/shared_tools (prepare_process_files) and core/spectral_signatures
+  (calculate_signature): the bands of several resolutions are read on the grid
+  of the finest band (it was the grid of the first band, often the coarsest:
+  coarse classification maps, and small ROI with one pixel or none in the
+  coarse bands, hence empty signatures and a failing maximum likelihood);
 * small fixes in core/configurations, core/temporary and util/*.
 
 The complete list of changes is in the git history of

@@ -802,6 +802,10 @@ class SpectralSignaturesCatalog(object):
         path_list = self.bandset.get_absolute_paths()
         raster_bands = self.bandset.bands['raster_band'].tolist()
         virtual_path_list = []
+        # all the bands are read on the grid of the finest one: a small ROI
+        # has the same pixels in every band (on the own grid of a 60 m band
+        # it would have one pixel or none and the signature would be empty)
+        grid_reference = shared_tools.finest_raster(path_list)
         for p, path_p in enumerate(path_list):
             if not cfg.action:
                 break
@@ -811,7 +815,8 @@ class SpectralSignaturesCatalog(object):
             virtual = raster_vector.create_virtual_raster(
                 input_raster_list=[path_p], output=temp_path,
                 box_coordinate_list=[min_x, max_y, max_x, min_y],
-                band_number_list=[[raster_bands[p]]]
+                band_number_list=[[raster_bands[p]]],
+                grid_reference=grid_reference
             )
             virtual_path_list.append(virtual)
         roi_paths = [roi_path] * len(path_list)

@@ -175,6 +175,58 @@ class TreeItemTests(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
+class MixedResolutionTests(unittest.TestCase):
+    """ Bands of several resolutions (10 m and 60 m): a small ROI has the same
+    pixels in every band, so its signature has no empty value. """
+
+    def test_small_roi_signature_has_no_empty_value(self):
+        import math
+        from osgeo import gdal, ogr, osr
+        import rc_remotior_sensus
+        get_app()
+        folder = tempfile.mkdtemp()
+        paths = []
+        for name, size, step in (('fine', 120, 10.0), ('coarse', 20, 60.0)):
+            path = os.path.join(folder, name + '.tif')
+            dataset = gdal.GetDriverByName('GTiff').Create(
+                path, size, size, 1, gdal.GDT_UInt16)
+            dataset.SetGeoTransform((500000.0, step, 0.0, 4001200.0, 0.0,
+                                     -step))
+            dataset.SetProjection('EPSG:32632')
+            dataset.GetRasterBand(1).Fill(100 if name == 'fine' else 900)
+            dataset = None
+            paths.append(path)
+        roi = os.path.join(folder, 'roi.gpkg')
+        source = ogr.GetDriverByName('GPKG').CreateDataSource(roi)
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(32632)
+        layer = source.CreateLayer('roi', srs, ogr.wkbPolygon)
+        feature = ogr.Feature(layer.GetLayerDefn())
+        # 50 m x 50 m: 25 pixels of 10 m, at most one pixel of 60 m
+        feature.SetGeometry(ogr.CreateGeometryFromWkt(
+            'POLYGON((500500 4000700,500550 4000700,500550 4000650,'
+            '500500 4000650,500500 4000700))'))
+        layer.CreateFeature(feature)
+        source = None
+        session = rc_remotior_sensus.Session(
+            n_processes=1, available_ram=500, temporary_directory=folder,
+            log_level=40)
+        try:
+            catalog = session.bandset_catalog()
+            catalog.create_bandset(paths=paths, bandset_number=1,
+                                   insert=False)
+            signatures = session.spectral_signatures_catalog(
+                bandset=catalog.get(1))
+            values, _std, _wavelengths, count = signatures.calculate_signature(
+                roi)
+            self.assertFalse(any(math.isnan(float(v)) for v in values))
+            self.assertGreaterEqual(count, 9)
+            self.assertEqual(sorted(round(float(v)) for v in values),
+                             [100, 900])
+        finally:
+            session.close()
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])

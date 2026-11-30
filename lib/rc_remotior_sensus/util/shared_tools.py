@@ -163,6 +163,23 @@ def prepare_input_list(
 
 
 # prepare process files
+def finest_raster(raster_list):
+    """Raster of the list with the smallest pixel size (the first one when
+    the pixel sizes are equal or cannot be read)."""
+    reference = raster_list[0]
+    finest = None
+    for path in raster_list:
+        try:
+            size = abs(raster_vector.raster_info(path)[0][1])
+        except Exception as err:
+            cfg.logger.log.error(str(err))
+            continue
+        if finest is None or size < finest:
+            finest = size
+            reference = path
+    return reference
+
+
 def prepare_process_files(
         input_bands: Union[list, int, BandSet],
         output_path: Optional[str] = None,
@@ -273,13 +290,17 @@ def prepare_process_files(
                                 box_coordinate_list=box_coordinate_list
                             )
                         )
-                    # use first raster resolution
+                    # use the resolution of the finest raster (the bands
+                    # of a satellite image have several resolutions: the
+                    # first one, often the coarsest, would give a coarse map
+                    # and ROI with one pixel or none in the other bands)
                     else:
                         temporary_virtual_raster = (
                             raster_vector.create_temporary_virtual_raster(
                                 input_raster_list=[r],
                                 box_coordinate_list=box_coordinate_list,
-                                grid_reference=input_raster_list[0]
+                                grid_reference=finest_raster(
+                                    input_raster_list)
                             )
                         )
                     temp_list.append(temporary_virtual_raster)
