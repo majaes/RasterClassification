@@ -3,7 +3,7 @@ Raster Classification
 
 **Supervised classification of remote sensing images in QGIS: colour compositions, spectral indices and land cover classification, in one panel.**
 
-![QGIS Plugin](https://img.shields.io/badge/QGIS-Plugin-589632?logo=qgis&logoColor=white) ![version](https://img.shields.io/badge/version-2.1.8-0f6fb5) ![QGIS](https://img.shields.io/badge/QGIS-3.34%2B%20%7C%204.x-589632) ![Qt](https://img.shields.io/badge/Qt-5%20%7C%206-41cd52?logo=qt&logoColor=white) ![license](https://img.shields.io/badge/license-GPLv3%2B-e07b39) ![interface](https://img.shields.io/badge/interface-EN%20%7C%20FR-555)
+![QGIS Plugin](https://img.shields.io/badge/QGIS-Plugin-589632?logo=qgis&logoColor=white) ![version](https://img.shields.io/badge/version-2.1.9-0f6fb5) ![QGIS](https://img.shields.io/badge/QGIS-3.34%2B%20%7C%204.x-589632) ![Qt](https://img.shields.io/badge/Qt-5%20%7C%206-41cd52?logo=qt&logoColor=white) ![license](https://img.shields.io/badge/license-GPLv3%2B-e07b39) ![interface](https://img.shields.io/badge/interface-EN%20%7C%20FR-555)
 
 *A plugin created, designed and maintained by [ANABA MANGA](https://anbmng.com).*
 
@@ -89,7 +89,7 @@ still to be confirmed. Other systems (macOS, Linux) have not been tested.
 
 * **From QGIS**: Plugins > Manage and Install Plugins, search for *Raster Classification* (once published in the
   official plugin repository).
-* **From a ZIP**: download `RasterClassification-2.1.8.zip` from the [releases](releases) folder, then Plugins >
+* **From a ZIP**: download `RasterClassification-2.1.9.zip` from the [releases](releases) folder, then Plugins >
   Manage and Install Plugins > Install from ZIP. Restart QGIS after the first installation.
 
 ## Usage
