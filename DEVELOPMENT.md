@@ -59,7 +59,7 @@ From the repository root:
 python dev/build_zip.py
 ```
 
-The script compiles every Python file (to catch syntax errors) and writes `releases/RasterClassification-1.0.0.zip`
+The script compiles every Python file (to catch syntax errors) and writes `releases/RasterClassification-2.1.6.zip`
 with the files tracked by git. In QGIS: Plugins > Manage and Install Plugins > Install from ZIP, then restart QGIS.
 
 ## Language

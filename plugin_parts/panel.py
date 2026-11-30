@@ -54,7 +54,9 @@ def add_panel_to_qgis():
         show_action.setToolTip(
             'Show or hide the Raster Classification panel'
         )
-        cfg.iface.addPluginToMenu('Raster Classification', show_action)
+        # directly in the Extensions menu (addPluginToMenu would create a
+        # sub menu with a single entry)
+        cfg.iface.pluginMenu().addAction(show_action)
         cfg.iface.addToolBarIcon(show_action)
         cfg.show_action = show_action
     except Exception as err:

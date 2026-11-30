@@ -69,8 +69,7 @@ def unload_plugin(bundled_dir, plugin_check):
         cfg.log_exception(err)
     try:
         if cfg.show_action is not None:
-            qgis_utils.iface.removePluginMenu(
-                'Raster Classification', cfg.show_action)
+            qgis_utils.iface.pluginMenu().removeAction(cfg.show_action)
             qgis_utils.iface.removeToolBarIcon(cfg.show_action)
             cfg.show_action = None
     except Exception as err:
