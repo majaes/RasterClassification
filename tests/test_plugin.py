@@ -440,6 +440,19 @@ class UpdateRepositoryTests(unittest.TestCase):
             'app/plugin_repositories/%s/url' % self.NAME), 'https://x.test/')
 
 
+class UpdateBoxTests(unittest.TestCase):
+    def test_box_is_unticked_by_default_and_has_a_text(self):
+        get_app()
+        from qgis.core import QgsSettings
+        if QgsSettings().contains('app/plugin_repositories/ANB MNG/url'):
+            self.skipTest('the repository already exists in this profile')
+        page_module = __import__(NAME + '.ui.settings_page', fromlist=['x'])
+        page = page_module.SettingsPage('Version test')
+        self.assertFalse(page.check_updates.isChecked())
+        self.assertIn('anbmng.com', page.check_updates.text())
+        self.assertTrue(page.check_updates.toolTip())
+
+
 class CustomSourceTests(unittest.TestCase):
     def test_assets_are_split(self):
         sources = __import__(NAME + '.core.custom_sources', fromlist=['x'])
