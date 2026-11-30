@@ -37,7 +37,8 @@ from .utils_qgis_ui import (
 )
 from .utils_system import (
     get_time, get_date, find_available_ram, find_available_processors,
-    random_integer, random_color
+    random_integer, random_color, total_memory_mb, limit_ram,
+    default_ram
 )
 
 cfg = __import__(str(__name__).split('.')[0] + '.core.config', fromlist=[''])
@@ -51,6 +52,7 @@ __all__ = [
     'remove_rgb_color_composite', 'create_rgb_color_composite',
     'read_project_variables', 'find_available_ram',
     'find_available_processors', 'random_integer', 'random_color',
+    'total_memory_mb', 'limit_ram', 'default_ram',
     'remove_file', 'check_file', 'directory_name', 'base_name',
     'absolute_to_relative', 'get_gdal_path_for_mac'
 ]

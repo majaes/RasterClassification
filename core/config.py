@@ -185,7 +185,7 @@ qgis_registry[reg_sound] = 2
 reg_temp_dir = 'RasterClassification/temp_dir'
 # registry key for RAM value setting
 reg_ram_value = 'RasterClassification/ram_value'
-qgis_registry[reg_ram_value] = 512
+qgis_registry[reg_ram_value] = 2048
 # registry key for CPU threads value setting
 reg_threads_value = 'RasterClassification/threads_value'
 qgis_registry[reg_threads_value] = 2

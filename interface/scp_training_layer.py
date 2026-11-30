@@ -156,8 +156,12 @@ class TrainingVectorLayer(
             bandset_x = cfg.bandset_catalog.get(
                 cfg.project_registry[cfg.reg_training_bandset_number]
             )
-            if cfg.util_gdal.compare_crs(self.signature_catalog.crs,
-                                         bandset_x.crs) is False:
+            if not bandset_x.crs or not self.signature_catalog.crs:
+                # empty band set (it has no CRS yet) or no training input:
+                # nothing to compare, the check is done when bands are added
+                self.signature_catalog.bandset = bandset_x
+            elif cfg.util_gdal.compare_crs(self.signature_catalog.crs,
+                                           bandset_x.crs) is False:
                 cfg.mx.msg_err_8()
                 # noinspection PyTypeChecker
                 cfg.logger.log.debug(

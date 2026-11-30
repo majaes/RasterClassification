@@ -237,7 +237,8 @@ def create_session(remotior_sensus):
         cfg.rs = remotior_sensus.Session(
             n_processes=cfg.qgis_registry[cfg.reg_threads_value],
             log_level=log_level, temporary_directory=cfg.temp_dir,
-            available_ram=cfg.qgis_registry[cfg.reg_ram_value],
+            available_ram=cfg.utils.limit_ram(
+                cfg.qgis_registry[cfg.reg_ram_value]),
             multiprocess_module=multiprocessing,
             progress_callback=cfg.ui_utils.update_bar,
             messages_callback=cfg.mx, log_stream_handler=False

@@ -126,6 +126,10 @@ def restore_window_and_accounts():
         cfg.qgis_registry[cfg.reg_splitter_sizes]
     )
     # set RAM value
+    # a value above half of the memory of the computer is reduced
+    cfg.qgis_registry[cfg.reg_ram_value] = cfg.utils.limit_ram(
+        int(cfg.qgis_registry[cfg.reg_ram_value])
+    )
     cfg.dialog.ui.RAM_spinBox.setValue(
         int(cfg.qgis_registry[cfg.reg_ram_value])
     )

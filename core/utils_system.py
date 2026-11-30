@@ -22,6 +22,7 @@
 
 
 import ctypes
+import sys
 import datetime
 import os
 import random
@@ -39,43 +40,62 @@ def get_date():
     return datetime.datetime.now().strftime('%Y_%m_%d')
 
 
-# find available RAM
-# noinspection SpellCheckingInspection
-def find_available_ram():
+# physical memory of the computer in MB (None when it cannot be read)
+def total_memory_mb():
     try:
-        if cfg.system_platform.startswith('win'):
-            class GlobalMemoryStatus(ctypes.Structure):
+        if sys.platform.startswith('win'):
+            class MemoryStatusEx(ctypes.Structure):
                 _fields_ = [
                     ('length', ctypes.c_ulong), ('memoryLoad', ctypes.c_ulong),
-                    ('totalRam', ctypes.c_ulong),
+                    ('totalPhys', ctypes.c_ulonglong),
                     ('availPhys', ctypes.c_ulonglong),
                     ('totalPageFile', ctypes.c_ulonglong),
                     ('availPageFile', ctypes.c_ulonglong),
-                    ('totalVirt', ctypes.c_ulonglong),
-                    ('availVirt', ctypes.c_ulonglong),
-                    ('availExVirt', ctypes.c_ulonglong)
+                    ('totalVirtual', ctypes.c_ulonglong),
+                    ('availVirtual', ctypes.c_ulonglong),
+                    ('availExtendedVirtual', ctypes.c_ulonglong)
                 ]
 
-            memory_status = GlobalMemoryStatus()
+            memory_status = MemoryStatusEx()
+            memory_status.length = ctypes.sizeof(MemoryStatusEx)
             # noinspection PyUnresolvedReferences
-            ctypes.windll.kernel32.GlobalMemoryStatus(
-                ctypes.byref(memory_status)
-            )
-            ram_value = memory_status.totalRam
-            cfg.qgis_registry[cfg.reg_ram_value] = int(
-                (ram_value / 1048576) / 2
-            )
-        elif cfg.system_platform.startswith('darwin'):
-            cfg.qgis_registry[cfg.reg_ram_value] = 2048
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(
+                    ctypes.byref(memory_status)):
+                return int(memory_status.totalPhys / 1048576)
+        elif sys.platform.startswith('darwin'):
+            return None
         else:
             with open('/proc/meminfo') as info:
                 for line in info:
                     if line.startswith('MemTotal'):
-                        ram_value = line.split()[1]
-                        break
-            cfg.qgis_registry[cfg.reg_ram_value] = int(
-                (int(ram_value) / 1000) / 2
-            )
+                        return int(int(line.split()[1]) / 1024)
+    except Exception as err:
+        cfg.log_exception(err)
+    return None
+
+
+# default RAM value (MB) of the processing: a quarter of the physical memory
+def default_ram():
+    total = total_memory_mb()
+    return max(1000, int(total / 4)) if total is not None else 2048
+
+
+# RAM value (MB) for the processing: at most a quarter of the physical memory
+# (each process of the processing uses it; a larger value makes the computer
+# swap and a run of hours instead of minutes). The library reads a value
+# below 1000 as gigabytes, so such a value (a wrong one) is replaced by the
+# default.
+def limit_ram(value):
+    if int(value) < 1000:
+        return default_ram()
+    return min(int(value), default_ram())
+
+
+# find available RAM
+# noinspection SpellCheckingInspection
+def find_available_ram():
+    try:
+        cfg.qgis_registry[cfg.reg_ram_value] = default_ram()
         cfg.dialog.ui.RAM_spinBox.setValue(
             cfg.qgis_registry[cfg.reg_ram_value]
         )

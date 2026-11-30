@@ -9,8 +9,9 @@
 from .fr_extra_a import FR_EXTRA_A
 from .fr_extra_b import FR_EXTRA_B
 from .fr_extra_c import FR_EXTRA_C
+from .fr_extra_d import FR_EXTRA_D
 
-FR_EXTRA = {**FR_EXTRA_A, **FR_EXTRA_B, **FR_EXTRA_C}
+FR_EXTRA = {**FR_EXTRA_A, **FR_EXTRA_B, **FR_EXTRA_C, **FR_EXTRA_D}
 
 # parts of long texts (rich text) replaced in the French language
 REPLACE_RULES = (

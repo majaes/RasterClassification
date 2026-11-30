@@ -101,6 +101,42 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(missing, [])
 
 
+    def test_every_translate_text_has_a_french_translation(self):
+        language = __import__(NAME + '.core.language', fromlist=['x'])
+        missing = []
+        for path in plugin_python_files():
+            if os.sep + 'lib' + os.sep in path:
+                continue
+            with open(path, encoding='utf-8') as handle:
+                tree = ast.parse(handle.read())
+            for node in ast.walk(tree):
+                if (not isinstance(node, ast.Call) or len(node.args) < 2
+                        or getattr(node.func, 'attr', None) != 'translate'):
+                    continue
+                arg = node.args[1]
+                if (isinstance(arg, ast.Constant)
+                        and isinstance(arg.value, str) and arg.value.strip()
+                        and language.lookup(arg.value) is None):
+                    missing.append('%s:%s %r' % (
+                        os.path.basename(path), node.lineno, arg.value[:50]))
+        self.assertEqual(missing, [])
+
+
+class MemoryTests(unittest.TestCase):
+    def test_ram_value_is_limited_to_a_quarter_of_the_memory(self):
+        get_app()
+        system = __import__(NAME + '.core.utils_system', fromlist=['x'])
+        total = system.total_memory_mb()
+        self.assertIsNotNone(total)
+        self.assertGreater(total, 512)
+        quarter = max(1000, int(total / 4))
+        self.assertEqual(system.default_ram(), quarter)
+        self.assertEqual(system.limit_ram(978944), quarter)
+        # below 1000 the library reads gigabytes: replaced by the default
+        self.assertEqual(system.limit_ram(956), quarter)
+        self.assertEqual(system.limit_ram(1000), min(1000, quarter))
+
+
 class SatelliteDetectionTests(unittest.TestCase):
     def setUp(self):
         self.detect = __import__(

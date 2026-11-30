@@ -53,7 +53,8 @@ def apply_default():
         rgb = '3-2-1'
         try:
             bands = cfg.bandset_catalog.get_bandset_by_number(number).bands
-            if bands.shape[0] == 3 or bands['raster_band'].max() > 1:
+            if bands.shape[0] == 3 or (
+                    bands.shape[0] > 0 and bands['raster_band'].max() > 1):
                 rgb = '1-2-3'
         except Exception as err:
             cfg.logger.log.error(str(err))
