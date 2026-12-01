@@ -7,11 +7,16 @@ qgisMinimumVersion=3.34
 qgisMaximumVersion=4.98
 supportsQt6=True
 description=From satellite bands to a land cover map in QGIS
-version=2.1.10
+version=2.1.11
 author=ANABA MANGA
 email=majaesabana@gmail.com
 
-about=<b>Raster Classification</b> guides you from the bands of a satellite image to a land cover map, in one panel of QGIS with four tabs.<br><br><b>Color composition</b>: load the bands of a Sentinel-2, Landsat or ASTER image (the satellite is recognised from the file names, or chosen by hand); display one of seven predefined compositions (natural colour, colour infrared, agriculture, healthy vegetation, short-wave infrared, urban, geology) or your own bands; calculate the NDVI, NDWI, NDBI and NBR indices in the background.<br><br><b>SV Classification</b>: create the classes, draw the training areas (polygons or circles) that are added to the class with a right click, check the spectral signatures, test the result on a small area with the preview, then classify the whole image with maximum likelihood, minimum distance, spectral angle mapping, random forest, support vector machine or neural network.<br><br><b>Download</b>: search and download Sentinel-2 (Copernicus Data Space and Earth Search on AWS), Landsat, Harmonized Landsat Sentinel-2, MODIS, ASTER and Copernicus DEM (Microsoft Planetary Computer, NASA Earthdata), and add your own STAC catalogues.<br><br><b>Settings</b>: English or French, check of the links of the sources, accounts, credits.<br><br><b>Created by ANABA MANGA</b>: the single four-tab panel, the colour compositions and indices, the satellite detection, the class and ROI workflow (polygon and circle, right click to add), the preview, the locking of the options during a processing, the Earth Search source and the sources of your own, the check of the links, the English and French interface and the new design. The processing library Remotior Sensus is bundled, so the processing works offline. Developed and maintained by ANABA MANGA (<a href="https://anbmng.com">anbmng.com</a>), copyright 2026, distributed under the GNU General Public License version 3 or later. The credits are in the Settings tab of the panel.
+about=Raster Classification takes you from the bands of a satellite image to a land cover map, in one QGIS panel with four tabs.
+    Color composition: bands of Sentinel-2, Landsat or ASTER, seven predefined compositions, and the NDVI, NDWI, NDBI and NBR indices.
+    SV Classification: classes, training areas (polygon or circle), spectral signatures, preview, then classification by maximum likelihood, minimum distance, spectral angle, random forest, SVM or neural network.
+    Download: Sentinel-2, Landsat, HLS, MODIS, ASTER and Copernicus DEM, plus your own STAC catalogues.
+    Settings: English or French, sources, accounts and credits. The processing works offline.
+    Created by ANABA MANGA (anbmng.com), GNU GPL v3 or later; includes code of the Semi-Automatic Classification Plugin by Luca Congedo.
 
 homepage=https://anbmng.com
 tracker=https://github.com/majaes/RasterClassification/issues
@@ -20,22 +25,13 @@ repository=https://github.com/majaes/RasterClassification
 
 # Recommended items:
 hasProcessingProvider=no
-changelog=2.1.10 - The description is short (50 characters at most) so that anbmng.com uses it as the tagline.
-    2.1.9 - The metadata.txt follows the layout of the QGIS plugin repository (changelog, about, experimental, deprecated, server) so that anbmng.com reads all of it.
-    2.1.8 - No more 'UnicodeDecodeError: invalid continuation byte' when a project with accents in the path of a layer is opened in French.
-    2.1.7 - Optional updates through anbmng.com: a box of the Settings tab (unticked by default) adds the repository https://anbmng.com/plugins.xml to the QGIS plugin manager, only if it does not exist, and removes it only if the plugin added it.
-    2.1.6 - Raster Classification is an entry of the Extensions menu (it was a sub menu with a single entry).
-    -Bands of several resolutions (Sentinel-2) are read on the grid of the finest band: map at 10 m, ROI signatures without empty values, no more covariance matrix error.
-    -Maximum likelihood uses the mean of the pixels of the ROI with its covariance matrix.
-    -RAM of the processing read correctly (a wrong value made a full tile last for hours).
-    -Cancel shows an information message; French texts for the dialogs; the last ROI of a class no longer removes the class; fixes at start-up and with an empty band set.
-    1.0.0 - First release of Raster Classification.
-    -A single panel with four tabs: Color composition, SV Classification, Download products and Settings.
-    -Predefined and custom colour compositions, NDVI, NDWI, NDBI and NBR calculated in the background.
-    -Classes created first, ROI drawn as polygons or circles and added with a right click, preview and classification.
-    -Download of Sentinel-2, Landsat, HLS, MODIS, ASTER and Copernicus DEM; new source Earth Search (AWS); sources of your own (STAC); check of the links.
-    -English and French, changed without restarting QGIS.
-    -Options locked while a processing runs; unused code removed.
+changelog=2.1.11 - Brief metadata filled automatically on anbmng.com.
+    2.1.10 - Short description used as the tagline.
+    2.1.9 - metadata.txt in the QGIS repository layout.
+    2.1.8 - No UnicodeDecodeError when opening a project in French.
+    2.1.7 - Optional updates through anbmng.com.
+    2.1.6 - Direct entry in the Extensions menu; 10 m maps; fixes.
+    1.0.0 - First release.
 
 # Tags are comma separated with spaces allowed
 tags=raster, classification, land cover, remote sensing, landsat, sentinel, supervised classification, spectral signature, random forest, processing
