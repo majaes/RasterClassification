@@ -34,7 +34,7 @@ def description():
 
 
 def version():
-    return 'Version 2.1.11'
+    return 'Version 2.1.12'
 
 
 def icon():

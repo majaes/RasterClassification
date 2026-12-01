@@ -1,0 +1,57 @@
+{
+  "lang": "fr",
+  "faq": [
+    {
+      "q": "Avec quelles versions de QGIS fonctionne Raster Classification ?",
+      "a": "Avec QGIS 3.34 et toutes les versions 4.x (Qt 5 et Qt 6). Elle est testée sur QGIS 3.44 LTR et QGIS 4.0."
+    },
+    {
+      "q": "Faut-il une connexion Internet ?",
+      "a": "Non pour travailler : la composition colorée, les indices et la classification fonctionnent hors ligne, la bibliothèque de traitement est incluse. Internet ne sert qu'à télécharger des images (onglet Téléchargement) et, si vous cochez la case dans Paramètres, à être prévenu des mises à jour."
+    },
+    {
+      "q": "Comment l'installer ?",
+      "a": "Dans QGIS : Extensions > Installer/Gérer les extensions > Installer depuis un ZIP, choisissez le fichier ZIP, puis redémarrez QGIS. Le plugin s'ouvre ensuite par Extensions > Raster Classification. Vous pouvez aussi cocher Paramètres > Mises à jour pour recevoir les nouvelles versions publiées sur anbmng.com."
+    },
+    {
+      "q": "Quelles images peut-on utiliser ?",
+      "a": "Les bandes Sentinel-2, Landsat et ASTER (le satellite est reconnu d'après les noms de fichiers, ou choisi à la main), ou un raster multibande déjà composé par un autre logiciel. Les bandes de résolutions différentes (10, 20 et 60 m pour Sentinel-2) sont lues sur la grille de la bande la plus fine : la carte sort à 10 m."
+    },
+    {
+      "q": "Comment faire une classification ?",
+      "a": "1) Chargez les bandes dans l'onglet Composition colorée. 2) Dans Classification SV, créez un fichier d'entraînement puis vos classes (eau, forêt, etc.). 3) Dessinez au moins quelques zones d'entraînement par classe : le polygone ajoute un sommet par clic gauche et se ferme au clic droit ; le cercle se place par un clic gauche au centre, on déplace la souris, et le clic droit fixe le rayon et ajoute la zone. 4) Testez avec Aperçu sur une petite zone. 5) Lancez la classification et choisissez le fichier de sortie."
+    },
+    {
+      "q": "Quels algorithmes de classification sont proposés ?",
+      "a": "Maximum de vraisemblance, distance minimale et angle spectral (toujours disponibles), puis forêt aléatoire, SVM et réseau de neurones. Ces trois derniers demandent scikit-learn ou PyTorch : si le module manque, le plugin l'indique avant de lancer."
+    },
+    {
+      "q": "Pourquoi la classification d'une scène entière est-elle longue ?",
+      "a": "Une tuile Sentinel-2 complète fait environ 120 millions de pixels à 10 m : comptez plusieurs minutes (environ 10 minutes en maximum de vraisemblance sur 12 bandes). Utilisez Aperçu pour régler vos zones d'entraînement, et le bouton Annuler pour interrompre un calcul. La mémoire utilisée est limitée à un quart de la mémoire de l'ordinateur."
+    },
+    {
+      "q": "J'obtiens une erreur « covariance matrix » ou des classes mal reconnues en maximum de vraisemblance. Que faire ?",
+      "a": "Cet algorithme a besoin de plus de pixels par zone d'entraînement que de bandes, et de zones bien homogènes. Dessinez des zones plus grandes ou plus nombreuses, évitez les bords (mélange d'eau et de berge, par exemple), ou essayez la distance minimale."
+    },
+    {
+      "q": "Peut-on supprimer une zone d'entraînement sans perdre la classe ?",
+      "a": "Oui : « Supprimer ROI » retire la zone sélectionnée et garde la classe dans la liste. Pour retirer la classe et toutes ses zones, utilisez « Supprimer la classe »."
+    },
+    {
+      "q": "Le plugin existe-t-il en français ?",
+      "a": "Oui, l'interface est en français et en anglais, à choisir dans Paramètres sans redémarrer QGIS."
+    },
+    {
+      "q": "Fonctionne-t-il sur Mac et Linux ?",
+      "a": "Le plugin est écrit en Python avec les bibliothèques de QGIS et devrait fonctionner partout où QGIS tourne, mais il n'est testé que sous Windows."
+    },
+    {
+      "q": "Sous quelle licence est-il distribué, et d'où vient le code ?",
+      "a": "GNU GPL version 3 ou ultérieure. Il inclut du code du Semi-Automatic Classification Plugin et de la bibliothèque Remotior Sensus de Luca Congedo (GPL v3 ou ultérieure), adaptés par ANABA MANGA."
+    },
+    {
+      "q": "Où signaler un bug ou proposer une idée ?",
+      "a": "Sur https://github.com/majaes/RasterClassification/issues ou via anbmng.com. Indiquez votre version de QGIS, la version du plugin et, si possible, le message d'erreur ou une capture d'écran."
+    }
+  ]
+}

@@ -7,7 +7,7 @@ qgisMinimumVersion=3.34
 qgisMaximumVersion=4.98
 supportsQt6=True
 description=From satellite bands to a land cover map in QGIS
-version=2.1.11
+version=2.1.12
 author=ANABA MANGA
 email=majaesabana@gmail.com
 
@@ -25,7 +25,8 @@ repository=https://github.com/majaes/RasterClassification
 
 # Recommended items:
 hasProcessingProvider=no
-changelog=2.1.11 - Brief metadata filled automatically on anbmng.com.
+changelog=2.1.12 - FAQ of the plugin (faq.json) added.
+    2.1.11 - Brief metadata filled automatically on anbmng.com.
     2.1.10 - Short description used as the tagline.
     2.1.9 - metadata.txt in the QGIS repository layout.
     2.1.8 - No UnicodeDecodeError when opening a project in French.

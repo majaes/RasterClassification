@@ -8,7 +8,8 @@ RasterClassification/, except dev tooling, releases and hidden files.
 Then the plugin's Python files are compiled to catch syntax errors, and
 metadata.txt is checked the way anbmng.com reads it (the page of the plugin is
 filled from it when the zip is uploaded): the build stops if a field is
-missing or too long. The checks are in check_metadata().
+missing or too long (check_metadata), and faq.json, the FAQ of the plugin, is
+checked too (check_faq).
 """
 import os
 import py_compile
@@ -94,6 +95,18 @@ def check_metadata(names):
         m["icon"], m["qgisminimumversion"]))
 
 
+def check_faq(names):
+    """faq.json: the questions of the plugin, read by anbmng.com (FAQ of the page)."""
+    import json
+    if "faq.json" not in names:
+        raise SystemExit("faq.json is missing (FAQ of the plugin)")
+    with open(os.path.join(ROOT, "faq.json"), encoding="utf-8") as f:
+        items = json.load(f).get("faq", [])
+    if len(items) < 8 or any(not i.get("q", "").strip() or not i.get("a", "").strip() for i in items):
+        raise SystemExit("faq.json: at least 8 questions, each with a question and an answer")
+    print("anbmng.com FAQ: %d questions" % len(items))
+
+
 def files():
     out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
                          cwd=ROOT, capture_output=True, text=True, check=True)
@@ -104,6 +117,7 @@ def files():
 def main():
     names = files()
     check_metadata(names)
+    check_faq(names)
     for n in names:
         if n.endswith(".py"):
             py_compile.compile(os.path.join(ROOT, n), cfile=os.path.join(tempfile.gettempdir(), "scp_chk.pyc"), doraise=True)
