@@ -59,9 +59,9 @@ From the repository root:
 python dev/build_zip.py
 ```
 
-The script compiles every Python file (to catch syntax errors) and writes `releases/RasterClassification-2.1.12.zip`
+The script compiles every Python file (to catch syntax errors) and writes `releases/RasterClassification-2.1.13.zip`
 
-At every build the script also checks `metadata.txt` the way anbmng.com reads it, and stops if something is missing: `name` (title of the page), `description` (tagline, 50 characters at most), `about` (description of the page: plain text, one block per line, no HTML), `changelog` (one brief line per version, the first one is the version being built: these are the release notes), `icon` (present in the zip), `qgisMinimumVersion`, `tags`, `category`, `experimental` and `deprecated`. Increase `version=` for every zip.
+At every build the script also checks `metadata.txt` the way anbmng.com reads it, and stops if something is missing: `name` (title of the page), `description` (tagline, 50 characters at most), `about` (description of the page: plain text, one block per line, no HTML), `changelog` (one brief line per version, the first one is the version being built: these are the release notes), `icon` (present in the zip), `qgisMinimumVersion`, `tags`, `category`, `experimental` and `deprecated`. Increase `version=` for every zip. It also checks `anbmng_listing.json` (schema 1, French and English: tagline of 50 characters at most, description with an intro and features, FAQ of at least 8 questions, data safety, release notes), the page of the plugin on anbmng.com: update it with every change of behaviour, and its `releaseNotes` with every version.
 with the files tracked by git. In QGIS: Plugins > Manage and Install Plugins > Install from ZIP, then restart QGIS.
 
 ## Language

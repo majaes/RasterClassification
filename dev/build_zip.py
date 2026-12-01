@@ -8,8 +8,9 @@ RasterClassification/, except dev tooling, releases and hidden files.
 Then the plugin's Python files are compiled to catch syntax errors, and
 metadata.txt is checked the way anbmng.com reads it (the page of the plugin is
 filled from it when the zip is uploaded): the build stops if a field is
-missing or too long (check_metadata), and faq.json, the FAQ of the plugin, is
-checked too (check_faq).
+missing or too long (check_metadata), and anbmng_listing.json, the page of the
+plugin (description, features, FAQ, data safety, in French and English), is
+checked too (check_listing).
 """
 import os
 import py_compile
@@ -95,16 +96,35 @@ def check_metadata(names):
         m["icon"], m["qgisminimumversion"]))
 
 
-def check_faq(names):
-    """faq.json: the questions of the plugin, read by anbmng.com (FAQ of the page)."""
+def check_listing(names):
+    """anbmng_listing.json (schema 1): the page of the plugin on anbmng.com
+    (tagline, description, features, FAQ, data safety, release notes), in
+    French and in English. It wins over metadata.txt on the site."""
     import json
-    if "faq.json" not in names:
-        raise SystemExit("faq.json is missing (FAQ of the plugin)")
-    with open(os.path.join(ROOT, "faq.json"), encoding="utf-8") as f:
-        items = json.load(f).get("faq", [])
-    if len(items) < 8 or any(not i.get("q", "").strip() or not i.get("a", "").strip() for i in items):
-        raise SystemExit("faq.json: at least 8 questions, each with a question and an answer")
-    print("anbmng.com FAQ: %d questions" % len(items))
+    if "anbmng_listing.json" not in names:
+        raise SystemExit("anbmng_listing.json is missing (page of the plugin on anbmng.com)")
+    with open(os.path.join(ROOT, "anbmng_listing.json"), encoding="utf-8") as f:
+        data = json.load(f)
+    errors = []
+    if data.get("schema") != 1:
+        errors.append("schema must be 1")
+    for lang in ("fr", "en"):
+        if not 0 < len(data.get("tagline", {}).get(lang, "")) <= 50:
+            errors.append("tagline.%s: 1 to 50 characters" % lang)
+        d = data.get("description", {}).get(lang, {})
+        if not d.get("intro") or len(d.get("features", [])) < 4:
+            errors.append("description.%s: an intro and at least 4 features" % lang)
+        faq = data.get("faq", {}).get(lang, [])
+        if len(faq) < 8 or any(not i.get("q", "").strip() or not i.get("a", "").strip() for i in faq):
+            errors.append("faq.%s: at least 8 questions with an answer" % lang)
+        if len(data.get("dataSafety", {}).get(lang, [])) < 3:
+            errors.append("dataSafety.%s: at least 3 lines" % lang)
+        if not data.get("releaseNotes", {}).get(lang, "").strip():
+            errors.append("releaseNotes.%s is empty" % lang)
+    if errors:
+        raise SystemExit("anbmng_listing.json: " + "; ".join(errors))
+    print("anbmng.com listing: %d FAQ, %d features, fr + en" % (
+        len(data["faq"]["fr"]), len(data["description"]["fr"]["features"])))
 
 
 def files():
@@ -117,7 +137,7 @@ def files():
 def main():
     names = files()
     check_metadata(names)
-    check_faq(names)
+    check_listing(names)
     for n in names:
         if n.endswith(".py"):
             py_compile.compile(os.path.join(ROOT, n), cfile=os.path.join(tempfile.gettempdir(), "scp_chk.pyc"), doraise=True)
